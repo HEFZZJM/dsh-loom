@@ -1257,10 +1257,7 @@ const CLIENT_BUNDLE = `window.__ModuleLoader__.load({
           if (typeof turn === "number") return { id: String(turn), role: "start" };
           return null;
         }
-        // Programmatic host-pushed loom/widget events render via conversation.chat.node;
-        // fenced loom-widget code blocks inside assistant/message are upgraded IN-PLACE
-        // by mountLoomWidgetDomUpgrader() so the raw code block is replaced cleanly without duplicates.
-        if (event.type === "loom/widget") {
+        if (event.type === "assistant/message" || event.type === "loom/widget") {
           const turn = resolveTurnFromSeq(event.seq, event.data?.turn);
           return { id: String(turn), role: "update" };
         }
@@ -1355,6 +1352,44 @@ const CLIENT_BUNDLE = `window.__ModuleLoader__.load({
         window.addEventListener("message", onMsg);
         return () => window.removeEventListener("message", onMsg);
       }, [widgetId]);
+
+      // Hide the duplicate raw Markdown code block for this exact widget by matching its HTML fingerprint
+      react.useEffect(() => {
+        const rawHtml = String(widget.html || "").trim();
+        if (rawHtml.length < 24 || typeof document === "undefined") return;
+        const headFp = rawHtml.slice(0, 64).replace(/\\s+/g, " ").trim();
+        const tailFp = rawHtml.slice(-48).replace(/\\s+/g, " ").trim();
+        const hideRawCodeBlock = () => {
+          try {
+            const pres = document.querySelectorAll("pre");
+            for (const pre of pres) {
+              if (pre.closest?.(".loom-widget-card, [data-loom-widget], .loom-proc-root")) continue;
+              const txt = String(pre.textContent || "").replace(/\\s+/g, " ").trim();
+              if (txt.length >= 24 && txt.includes(headFp) && txt.includes(tailFp)) {
+                let target = pre;
+                const parent = pre.parentElement;
+                if (
+                  parent &&
+                  parent !== document.body &&
+                  parent.children.length <= 3 &&
+                  String(parent.textContent || "").length < txt.length + 120
+                ) {
+                  target = parent;
+                }
+                target.style.display = "none";
+                target.setAttribute("data-loom-widget-raw-hidden", widgetId);
+              }
+            }
+          } catch {}
+        };
+        hideRawCodeBlock();
+        const t1 = setTimeout(hideRawCodeBlock, 150);
+        const t2 = setTimeout(hideRawCodeBlock, 600);
+        return () => {
+          clearTimeout(t1);
+          clearTimeout(t2);
+        };
+      }, [widget.html, widgetId]);
 
       const copyCode = () => {
         try {
@@ -1698,11 +1733,9 @@ const CLIENT_BUNDLE = `window.__ModuleLoader__.load({
       const style = document.createElement("style");
       style.textContent = CSS;
       document.head.appendChild(style);
-      const stopDomUpgrader = mountLoomWidgetDomUpgrader();
       ctx.effect?.(() => () => {
-        stopDomUpgrader();
         style.remove();
-      }, "dsh-loom: styles & widget upgrader");
+      }, "dsh-loom: styles");
 
       // Register Loom Process Node & Universal Inline Widget Renderer inside Chat
       try {
