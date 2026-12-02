@@ -1257,7 +1257,10 @@ const CLIENT_BUNDLE = `window.__ModuleLoader__.load({
           if (typeof turn === "number") return { id: String(turn), role: "start" };
           return null;
         }
-        if (event.type === "assistant/message" || event.type === "loom/widget") {
+        // Programmatic host-pushed loom/widget events render via conversation.chat.node;
+        // fenced loom-widget code blocks inside assistant/message are upgraded IN-PLACE
+        // by mountLoomWidgetDomUpgrader() so the raw code block is replaced cleanly without duplicates.
+        if (event.type === "loom/widget") {
           const turn = resolveTurnFromSeq(event.seq, event.data?.turn);
           return { id: String(turn), role: "update" };
         }
@@ -1463,12 +1466,243 @@ const CLIENT_BUNDLE = `window.__ModuleLoader__.load({
       });
     }
 
+    // In-place DOM upgrader for fenced \`\`\`loom-widget / \`\`\`loom-ui code blocks
+    // rendered by DeepSeek Harness Markdown: replaces the raw code block in-place
+    // with a live sandboxed iframe card (预览 / 源码 / 复制 / 全屏) and auto-height.
+    function detectLoomWidgetMetaFromPre(preEl) {
+      if (!preEl || preEl.closest?.("[data-loom-widget], .loom-widget-card, .loom-proc-root")) {
+        return null;
+      }
+      const codeEl = preEl.querySelector?.("code") || preEl;
+      const cls = String(codeEl.className || "") + " " + String(preEl.className || "");
+      const dataLang = String(
+        codeEl.getAttribute?.("data-language") ||
+          codeEl.getAttribute?.("data-lang") ||
+          preEl.getAttribute?.("data-language") ||
+          preEl.getAttribute?.("data-lang") ||
+          ""
+      );
+      let rawInfo = "";
+      let hostContainer = preEl;
+
+      const langMatch = cls.match(/language-(loom-widget|loom-ui)/i) || dataLang.match(/^(loom-widget|loom-ui)/i);
+      if (langMatch) {
+        rawInfo = dataLang || langMatch[1];
+      }
+
+      // Check 1-2 ancestor wrapper levels for a code-block header showing "loom-widget" / "loom-ui"
+      let cur = preEl.parentElement;
+      for (let depth = 0; depth < 3 && cur && cur !== document.body; depth++) {
+        if (cur.getAttribute?.("data-loom-widget-host") === "1") return null;
+        const firstChild = cur.firstElementChild;
+        if (firstChild && firstChild !== preEl && !firstChild.contains(preEl)) {
+          const headerTxt = String(firstChild.textContent || "").trim();
+          if (/^(?:loom-widget|loom-ui)\b/i.test(headerTxt)) {
+            rawInfo = headerTxt;
+            hostContainer = cur;
+            break;
+          }
+        }
+        cur = cur.parentElement;
+      }
+
+      if (!rawInfo) return null;
+      const html = String(codeEl.textContent || "").trim();
+      if (!html || html.length < 12) return null;
+
+      // Avoid flickering mid-stream if HTML document has opened <html> but not closed </html> yet
+      if (/<html[\\s>]/i.test(html) && !/<\\/html>/i.test(html)) {
+        return null;
+      }
+
+      const attrs = parseWidgetAttrString(rawInfo.replace(/^(?:loom-widget|loom-ui)/i, ""));
+      const parsedHeight = parseInt(attrs.height || "", 10);
+      return {
+        hostContainer,
+        widget: {
+          id: attrs.id || "dom-" + Math.random().toString(36).slice(2, 9),
+          title: attrs.title || "交互卡片",
+          height: Number.isFinite(parsedHeight) && parsedHeight >= 100 ? Math.min(820, parsedHeight) : 0,
+          html
+        }
+      };
+    }
+
+    function createLoomWidgetDomCard(widget) {
+      const widgetId = widget.id || "dom-w";
+      const isDark = detectHostDarkTheme();
+      const srcdoc = buildWidgetSrcdoc(widget, widgetId, isDark);
+      const card = document.createElement("div");
+      card.className = "loom-widget-card";
+      card.setAttribute("data-loom-widget", widgetId);
+      card.style.margin = "8px 0";
+
+      const bar = document.createElement("div");
+      bar.className = "loom-widget-bar";
+      const titleEl = document.createElement("span");
+      titleEl.className = "loom-widget-title";
+      titleEl.textContent = widget.title || "交互卡片";
+      const tagEl = document.createElement("span");
+      tagEl.className = "loom-widget-tag";
+      tagEl.textContent = "Loom Widget";
+      const actions = document.createElement("div");
+      actions.className = "loom-widget-actions";
+
+      const btnPreview = document.createElement("button");
+      btnPreview.type = "button";
+      btnPreview.className = "loom-widget-btn active";
+      btnPreview.textContent = "预览";
+      const btnCode = document.createElement("button");
+      btnCode.type = "button";
+      btnCode.className = "loom-widget-btn";
+      btnCode.textContent = "源码";
+      const btnCopy = document.createElement("button");
+      btnCopy.type = "button";
+      btnCopy.className = "loom-widget-btn";
+      btnCopy.textContent = "复制";
+      const btnFs = document.createElement("button");
+      btnFs.type = "button";
+      btnFs.className = "loom-widget-btn";
+      btnFs.textContent = "全屏";
+
+      actions.appendChild(btnPreview);
+      actions.appendChild(btnCode);
+      actions.appendChild(btnCopy);
+      actions.appendChild(btnFs);
+      bar.appendChild(titleEl);
+      bar.appendChild(tagEl);
+      bar.appendChild(actions);
+
+      const iframe = document.createElement("iframe");
+      iframe.className = "loom-widget-frame";
+      iframe.setAttribute("sandbox", "allow-scripts");
+      iframe.title = widget.title || "Loom Widget";
+      iframe.srcdoc = srcdoc;
+      iframe.style.height = (widget.height || 360) + "px";
+
+      const preCode = document.createElement("pre");
+      preCode.className = "loom-widget-code";
+      preCode.textContent = widget.html;
+      preCode.style.display = "none";
+
+      card.appendChild(bar);
+      card.appendChild(iframe);
+      card.appendChild(preCode);
+
+      const onResizeMsg = (ev) => {
+        const d = ev?.data;
+        if (!d || d.type !== "loom-widget-resize" || d.widgetId !== widgetId) return;
+        const h = Number(d.height);
+        if (Number.isFinite(h) && h >= 80) {
+          iframe.style.height = Math.max(120, Math.min(760, Math.ceil(h) + 4)) + "px";
+        }
+      };
+      window.addEventListener("message", onResizeMsg);
+
+      btnPreview.addEventListener("click", () => {
+        btnPreview.classList.add("active");
+        btnCode.classList.remove("active");
+        iframe.style.display = "block";
+        preCode.style.display = "none";
+      });
+      btnCode.addEventListener("click", () => {
+        btnCode.classList.add("active");
+        btnPreview.classList.remove("active");
+        iframe.style.display = "none";
+        preCode.style.display = "block";
+      });
+      btnCopy.addEventListener("click", () => {
+        try {
+          navigator.clipboard?.writeText(widget.html || "");
+          btnCopy.textContent = "已复制";
+          setTimeout(() => { btnCopy.textContent = "复制"; }, 1400);
+        } catch {}
+      });
+      btnFs.addEventListener("click", () => {
+        const backdrop = document.createElement("div");
+        backdrop.className = "loom-widget-fs-backdrop";
+        const dlg = document.createElement("div");
+        dlg.className = "loom-widget-fs-dialog";
+        const fbar = document.createElement("div");
+        fbar.className = "loom-widget-bar";
+        const ft = document.createElement("span");
+        ft.className = "loom-widget-title";
+        ft.textContent = widget.title || "交互卡片";
+        const fa = document.createElement("div");
+        fa.className = "loom-widget-actions";
+        const fClose = document.createElement("button");
+        fClose.type = "button";
+        fClose.className = "loom-widget-btn";
+        fClose.textContent = "关闭";
+        fa.appendChild(fClose);
+        fbar.appendChild(ft);
+        fbar.appendChild(fa);
+        const fbody = document.createElement("div");
+        fbody.className = "loom-widget-fs-body";
+        const fiframe = document.createElement("iframe");
+        fiframe.setAttribute("sandbox", "allow-scripts");
+        fiframe.title = (widget.title || "Loom Widget") + " Fullscreen";
+        fiframe.srcdoc = srcdoc;
+        fbody.appendChild(fiframe);
+        dlg.appendChild(fbar);
+        dlg.appendChild(fbody);
+        backdrop.appendChild(dlg);
+        const closeFs = () => backdrop.remove();
+        fClose.addEventListener("click", closeFs);
+        backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeFs(); });
+        document.body.appendChild(backdrop);
+      });
+
+      return card;
+    }
+
+    function mountLoomWidgetDomUpgrader() {
+      if (typeof document === "undefined" || typeof MutationObserver === "undefined") return () => {};
+      let scheduled = false;
+      const scan = () => {
+        scheduled = false;
+        try {
+          const pres = document.querySelectorAll("pre:not([data-loom-widget-upgraded])");
+          for (const pre of pres) {
+            const detected = detectLoomWidgetMetaFromPre(pre);
+            if (!detected) continue;
+            pre.setAttribute("data-loom-widget-upgraded", "1");
+            const host = detected.hostContainer;
+            if (host.getAttribute?.("data-loom-widget-host") === "1") continue;
+            host.setAttribute("data-loom-widget-host", "1");
+            const card = createLoomWidgetDomCard(detected.widget);
+            host.style.display = "none";
+            host.parentNode?.insertBefore(card, host.nextSibling);
+          }
+        } catch {}
+      };
+      const scheduleScan = () => {
+        if (scheduled) return;
+        scheduled = true;
+        setTimeout(scan, 120);
+      };
+      const obs = new MutationObserver(scheduleScan);
+      if (document.body) {
+        obs.observe(document.body, { childList: true, subtree: true });
+      }
+      scheduleScan();
+      const poll = setInterval(scan, 1500);
+      return () => {
+        obs.disconnect();
+        clearInterval(poll);
+      };
+    }
+
     const inject = ["slots", "uiConversation"];
     function apply(ctx) {
       const style = document.createElement("style");
       style.textContent = CSS;
       document.head.appendChild(style);
-      ctx.effect?.(() => () => style.remove(), "dsh-loom: styles");
+      const stopDomUpgrader = mountLoomWidgetDomUpgrader();
+      ctx.effect?.(() => () => {
+        stopDomUpgrader();
+        style.remove();
+      }, "dsh-loom: styles & widget upgrader");
 
       // Register Loom Process Node & Universal Inline Widget Renderer inside Chat
       try {
@@ -1541,6 +1775,7 @@ const CLIENT_BUNDLE = `window.__ModuleLoader__.load({
     exports.apply = apply;
     exports.parseLoomWidgetsFromText = parseLoomWidgetsFromText;
     exports.buildWidgetSrcdoc = buildWidgetSrcdoc;
+    exports.detectLoomWidgetMetaFromPre = detectLoomWidgetMetaFromPre;
     exports.loomWidgetDefinition = loomWidgetDefinition;
     exports.LoomWidgetNodeView = LoomWidgetNodeView;
     return module.exports;
