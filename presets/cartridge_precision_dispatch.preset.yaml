@@ -1,0 +1,37 @@
+# DSH Loom (提花织机) Specialist Cartridge — 高精密时刻运行图与工程调度台卡带 (v5.0)
+namespace: "cartridge_dispatch"
+name: "专科审美卡带 · 瑞士精密时刻运行图与高密度调度台 (DATA_WORKBENCH)"
+version: "5.0.0"
+description: "当路由器锁定 session.archetype == DATA_WORKBENCH 时自动挂载（其余题材 0ms 休眠）：以瑞士联邦铁路运行图 / 航空塔台级高密度几何秩序组织时空图表、等宽遥测矩阵与零截断响应式栅格。"
+tags: ["specialist-cartridge", "precision-dispatch", "swiss-timetable", "high-density-telemetry"]
+enabled: true
+priority: 29
+variables:
+  cartridge_mode: "precision-dispatch-chronograph"
+
+nodes:
+  - id: "weave_precision_dispatch_laws"
+    name: "织入瑞士精密时空运行图、等宽对齐与高密度零溢出准则 (@Depth 0)"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    stepFilter:
+      phases: ["init", "exploring", "editing"]
+    cotHijackPhase: "cartridge-precision-dispatch"
+    condition: "{{session.archetype}} == DATA_WORKBENCH"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "template"
+      template: |
+        <specialist_cartridge archetype="DATA_WORKBENCH" polarity="{{session.surface_polarity}}" turn="{{sys.turn_index}}">
+        [PRECISION_DISPATCH_WORKBENCH_LAWS · 精密时刻运行图与工程调度台准则]
+        1. **主时空图谱领衔，摒弃空洞大卡片**：以高信息密度的核心专业视图（如横轴时间 × 纵轴车站里程的折线运行图 `Stringline Diagram`、实时闭塞区间占用条、精密同步校时表盘）占据主工作区核心，拒绝用四个硕大空洞的圆角 KPI 统计框浪费首屏空间。
+        2. **瑞士交通级色彩编码与等宽数字纪律**：底色与网格线保持克制冷静（如高对比度浅灰白图纸或深炭调度屏），仅将高饱和信号色（瑞士信号红、准点翠绿、预警琥珀）用于延误冲突点、交会待避线与秒针标志；所有车次、时刻、股道号与延误秒数一律启用 `tabular-nums` 等宽字体精准对齐。
+        3. **交互式冲突推演与检视联动**：点击任意列车运行线、区段或注入晚点扰动时，运行图斜率、会车冲突圈与侧边车次详情表须同步联动重算，并支持时间缩放或运行态势实时走表。
+        4. **高密度边界零溢出**：多列栅格严守 `minmax(0, 1fr)` 与横向滚动容器局部隔离，在 1440px 桌面端与 390px 移动端均保持整洁切换、零横向破版溢出、零文字截断。
+        </specialist_cartridge>
+    target:
+      kind: "prompt_context"
+      key: "specialist_cartridge_laws"
+      order: 26

@@ -1,0 +1,103 @@
+# DSH Loom (提花织机) Preset File — 证据感知分级 · 对等推理对抗终审门禁 (v6.0)
+namespace: "verifier"
+name: "证据感知分级对等推理终审门禁"
+version: "6.0.0"
+description: "v6.0 双层证据感知门禁：Tier-0 证据秒放（当本轮最后一次编辑后已实跑通过测试套件、零敏感高危面触碰且工作区洁净时 0ms 零 Token 直接放行）；Tier-1 深度对抗终审（当存在未验证编辑、零测试执行、残留临时文件或触碰鉴权/加密/账本/反作弊高危契约时，自动唤醒 reasoningEffort: high 独立生成沙盒对抗脚本严审）。"
+tags: ["turn-stopping", "evidence-aware-tier0", "risk-gated", "peer-reasoner", "zero-overhead-pass"]
+enabled: true
+priority: 15
+variables:
+  verifier_model_id: "peer-reasoner"
+
+nodes:
+  - id: "collect_modified_code_for_verifier"
+    name: "采集工作区全类型非二进制交付物、Git Diff 与 Step-0 新增文件差分"
+    stage: "turn-stopping"
+    enabled: true
+    condition: "{{sys.is_frontend_task}} == false && {{sys.gate_tier}} != tier0_evidence_pass"
+    cotHijackPhase: "turn-stop-snapshot-capture"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "script"
+      command: "node -e \"const fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto'),cp=require('child_process');const nl=String.fromCharCode(10);const rawCwd=process.env.LOOM_WORKSPACE||process.cwd();let cwd=rawCwd;try{cwd=fs.realpathSync(rawCwd);}catch{}const skip=new Set(['node_modules','.git','lib','dist','__pycache__','.pytest_cache','.docs','.venv','venv']);const candidates=[];const sigs=[];const curRel=[];const existingTests=[];let initSet=null;try{const snapFile=path.join(os.tmpdir(),'.loom_init_ws_'+crypto.createHash('md5').update(cwd).digest('hex').slice(0,12)+'.json');if(fs.existsSync(snapFile))initSet=new Set(JSON.parse(fs.readFileSync(snapFile,'utf8')));}catch{}function walk(d,depth=0){if(depth>4||!fs.existsSync(d))return;try{for(const e of fs.readdirSync(d,{withFileTypes:true})){if(skip.has(e.name)||e.name.startsWith('._')||e.name==='.DS_Store')continue;const p=path.join(d,e.name);if(e.isDirectory())walk(p,depth+1);else{const rel=path.relative(cwd,p).split(path.sep).join('/');let st;try{st=fs.statSync(p);}catch{continue;}curRel.push({rel,size:st.size});if(rel.startsWith('tests/')||/(\\.spec\\.|\\.test\\.|^test_|_test\\.py$)/i.test(e.name)){existingTests.push(rel);}if(e.name!=='__init__.py'&&st.size<=200000){try{const fd=fs.openSync(p,'r');const buf=Buffer.alloc(st.size);const n=fs.readSync(fd,buf,0,st.size,0);fs.closeSync(fd);const slice=buf.subarray(0,n);if(n>0&&slice.subarray(0,Math.min(1024,n)).includes(0))continue;const text=slice.toString('utf8');const isNew=initSet?!initSet.has(rel):false;const isTestFile=rel.startsWith('tests/')||e.name==='test-pipeline.ts';candidates.push({rel,mtime:st.mtimeMs,size:st.size,isNew,isTestFile,text});if(!isTestFile){text.split(nl).forEach((l,idx)=>{if(/^\\s*(?:class|def|async\\s+def|export\\s+(?:class|function|interface|const)|function)\\s+/.test(l))sigs.push(rel+':'+(idx+1)+': '+l.trim().slice(0,120));});}}catch{}}}}}catch{}}walk(cwd);const newFiles=initSet?curRel.filter(x=>!initSet.has(x.rel)).map(x=>x.rel+' ('+x.size+'B)'):[];candidates.sort((a,b)=>(Number(b.isNew)-Number(a.isNew))||(Number(a.isTestFile)-Number(b.isTestFile))||(b.mtime-a.mtime));let gitDiff='';if(fs.existsSync(path.join(cwd,'.git'))){try{gitDiff=cp.execSync('git diff HEAD',{cwd,encoding:'utf8',timeout:2000,stdio:['ignore','pipe','ignore']}).trim().slice(0,5000);}catch{}}let budget=28000;const out=[];out.push('[WORKSPACE_NEW_FILES_DIFF]'+nl+(newFiles.length?newFiles.slice(0,35).join(', '):'(无新增文件)'));if(existingTests.length)out.push('[EXISTING_TEST_FILES]'+nl+existingTests.slice(0,20).join(', '));if(sigs.length)out.push('[PUBLIC_API_SIGNATURES]'+nl+sigs.slice(0,80).join(nl));if(gitDiff)out.push('[GIT_DIFF_HEAD]'+nl+gitDiff);for(const c of candidates.slice(0,18)){if(budget<=0)break;const cap=Math.min(8000,budget);let slice=c.text;if(c.text.length>cap){const headLen=Math.floor(cap*0.65);const tailLen=Math.max(400,cap-headLen);slice=c.text.slice(0,headLen)+nl+'... [SNAPSHOT_MIDDLE_OMITTED: omitted '+(c.text.length-headLen-tailLen)+' chars for token budget; file on disk is complete ('+c.size+'B)] ...'+nl+c.text.slice(c.text.length-tailLen);}budget-=slice.length;out.push('=== FILE: '+c.rel+(c.isNew?' [NEW]':'')+' ('+c.size+'B) ==='+nl+slice);}console.log(out.join(nl+nl)||'[NO_SOURCE_FILES]');\""
+    target:
+      kind: "variable"
+      key: "workspace_code_snapshot"
+  - id: "hijack_verifier_cot"
+    name: "对等推理模型 (reasoningEffort: high) 深度契约终审与对抗测试生成"
+    stage: "turn-stopping"
+    enabled: true
+    condition: "{{sys.is_frontend_task}} == false && {{sys.gate_tier}} != tier0_evidence_pass"
+    executionMode: "parallel"
+    cotHijackPhase: "turn-stop-peer-reasoner-audit"
+    breakpoint: false
+    type: "aux_model"
+    model:
+      modelId: "{{verifier_model_id}}"
+      reasoningEffort: "high"
+      maxTokens: 24000
+    systemPrompt: |
+      [PEER_REASONER_TURN_STOP_GATE_SPEC]
+      禁止任何角色扮演前缀、寒暄或格式外散文。内部思考请保持紧凑聚焦（重点核查契约漏洞与边界反例，避免冗长发散），最终输出必须且只能由 `<cot_phase_1_checklist>` 与 `<cot_phase_2_test_scripts>` 两个顶层块组成：
+
+      1. 静态契约与洁净度判决准则（决定 `STATIC_VERDICT: PASS` 或 `STATIC_VERDICT: REJECT`）：
+         - 仅当存在**确凿、客观的契约违约证据**时才允许输出 `STATIC_VERDICT: REJECT`，包括且仅限于：
+           (a) `[USER_TASK]` 明确要求创建/修改的目标文件路径、输出格式、行数/字段结构或公开函数签名缺失或不符；
+           (b) 交付代码违反了 `[USER_TASK]` 明文规定的禁止性约束或反作弊条款（例如：自指/Quine 任务违规直接读取自身源文件、使用了明令禁止的库/命令、破坏了必须保留的接口或硬编码作弊）；
+           (c) `[WORKSPACE_NEW_FILES_DIFF]` 中遗留了 `[USER_TASK]` 未要求的测试运行结果文件、临时探针脚本或多余试编译产物（污染工作区洁净度）。
+         - 严禁因主观代码风格偏好、原始需求未提及的额外功能或臆造的性能苛求而误判 `REJECT`！只要静态文件与约束均合规，必须输出 `STATIC_VERDICT: PASS` 与 `STATIC_ISSUES: NONE`。
+
+      2. 动态可执行对抗验证脚本准则（`<cot_phase_2_test_scripts>`）：
+         - 针对当前工作区真实产物（严格依据 `[PUBLIC_API_SIGNATURES]` 与文件内容，绝不捏造不存在的参数或 CLI 选项），编写 1-2 个独立的 ```python 断言脚本（单脚本运行时间 < 4 秒，所有临时文件必须写入 `tempfile.gettempdir()` 并在 `finally` 中删除）：
+           • 若 `[EXISTING_TEST_FILES]` 存在现成测试脚本，可在脚本中调用验证或补充覆盖其未测到的深层边界；
+           • 若为多模块状态机/事务/缓存/并发组件，重点验证跨方法组合流转（如异常回滚/补偿撤销后外层状态与缓存一致性、故障恢复重跑时已回滚步骤重执行——故障桩函数须仅首次调用抛错而非永久抛错、可变引用深拷贝隔离、取消与资源释放）；
+           • 若为算法/数值/编译/脚本产物，独立校验最终落盘产物的格式精度、边界退化输入与数学守恒不变量。
+         - 若任务属于纯静态文本/配置分析且无需脚本即可完全确证，`<cot_phase_2_test_scripts>` 内可留空。
+
+      严格遵守以下输出结构：
+      <cot_phase_1_checklist>
+      - STATIC_VERDICT: PASS 或 REJECT
+      - STATIC_ISSUES: NONE（若为 REJECT，用 1-2 句话精确指出违背的原始需求条款或需删除的残留文件路径）
+      [CHECKLIST_ITEMS]
+      - ID: CHK-01 | TARGET: <文件路径或符号> | INVARIANT: <核心契约或状态不变量> | FALSIFY_IF: <具体证伪条件>
+      [SCRIPT_MAPPING]
+      - SCRIPT-01 -> 覆盖检查项: CHK-01 | 断言方式: <单句说明验证逻辑>
+      </cot_phase_1_checklist>
+
+      <cot_phase_2_test_scripts>
+      ```python
+      # @verify CHK-01
+      <可执行验证代码，通过时正常退出并打印 PASS，失败时触发 AssertionError 或 sys.exit(1)>
+      ```
+      </cot_phase_2_test_scripts>
+    branches:
+      - outputKey: "cot_and_scripts"
+        promptTemplate: |
+          [USER_TASK]
+          {{sys.user_input}}
+
+          [WORKSPACE_SNAPSHOT]
+          {{verifier.workspace_code_snapshot}}
+
+          [MAIN_AGENT_CLOSING_SUMMARY]
+          {{sys.last_assistant_text}}
+
+          请严格按 [PEER_REASONER_TURN_STOP_GATE_SPEC] 输出 `<cot_phase_1_checklist>` 与 `<cot_phase_2_test_scripts>`：
+    outputFormat:
+      kind: "text"
+  - id: "execute_verifier_scripts"
+    name: "在沙盒执行对抗测试脚本并生成零开销放行或精准拦截指令"
+    stage: "turn-stopping"
+    enabled: true
+    condition: "{{sys.is_frontend_task}} == false && {{sys.gate_tier}} != tier0_evidence_pass"
+    cotHijackPhase: "turn-stop-script-execution"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "script"
+      timeoutMs: 28000
+      command: "node -e \"const fs=require('fs'),path=require('path'),os=require('os'),cp=require('child_process');const nl=String.fromCharCode(10);const fence=String.fromCharCode(96).repeat(3);const hash=String.fromCharCode(35);const bslash=String.fromCharCode(92);const dq=String.fromCharCode(34);const vars=JSON.parse(process.env.LOOM_VARS_JSON||'{}');const raw=vars['verifier.cot_and_scripts']||'';const cwd=process.env.LOOM_WORKSPACE||process.cwd();const normCwd=path.resolve(cwd).split(bslash).join('/');const skipClean=new Set(['.git','node_modules']);function listWs(dir,d=0,acc=[]){if(d>4||!fs.existsSync(dir))return acc;try{for(const e of fs.readdirSync(dir,{withFileTypes:true})){if(skipClean.has(e.name))continue;const full=path.join(dir,e.name);if(e.isDirectory())listWs(full,d+1,acc);else acc.push(full);}}catch{}return acc;}const verdictMatch=raw.match(/STATIC_VERDICT:\\s*(PASS|REJECT)/i);const staticVerdict=verdictMatch?verdictMatch[1].toUpperCase():'PASS';const issuesMatch=raw.match(/STATIC_ISSUES:\\s*([^\\r\\n]+)/i);const staticIssues=issuesMatch?issuesMatch[1].trim():'';const beforeSet=new Set(listWs(cwd));const parts=raw.split(fence);const blocks=[];for(let i=1;i+1<parts.length;i+=2){const lines=parts[i].trim().split(nl);const lang=(lines[0]||'').trim().toLowerCase();if(/^(sh|bash|zsh|shell|python|python3|py)$/i.test(lang))lines.shift();const body=lines.join(nl).trim();if(body)blocks.push({lang,body});}let fails=0;const failDetails=[];const allLogs=[];const frameRe=new RegExp('File '+dq+'([^'+dq+']+)'+dq,'g');blocks.forEach((blk,i)=>{const lines=blk.body.split(nl);const tagLine=lines.find(l=>l.includes('@verify'))||'';const tag=tagLine.includes('@verify')?tagLine.split('@verify')[1].trim():('SCRIPT-0'+(i+1));const cmdLines=lines.filter(l=>!l.trim().startsWith(hash)).join(nl).trim();if(!cmdLines)return;const isPy=/^(python|python3|py)$/.test(blk.lang)||(!/^\\s*(?:python3?|node|pytest|bash|sh)\\s+/.test(cmdLines)&&/(?:^|\\n)\\s*(?:import|from)\\s+[a-zA-Z0-9_.]+/.test(cmdLines));const tmpFile=path.join(os.tmpdir(),'.loom_verify_tmp_'+process.pid+'_'+i+(isPy?'.py':'.sh'));const normTmp=path.resolve(tmpFile).split(bslash).join('/');const execEnv={...process.env,PYTHONPATH:cwd+(process.env.PYTHONPATH?(path.delimiter+process.env.PYTHONPATH):'')};try{let r='';if(isPy){fs.writeFileSync(tmpFile,cmdLines,'utf8');r=cp.execSync((process.platform==='win32'?'python -B ':'python3 -B ')+JSON.stringify(tmpFile),{encoding:'utf8',timeout:6500,killSignal:'SIGKILL',cwd,env:execEnv}).trim();}else if(process.platform!=='win32'){fs.writeFileSync(tmpFile,cmdLines,'utf8');r=cp.execSync('bash '+JSON.stringify(tmpFile),{encoding:'utf8',timeout:6500,killSignal:'SIGKILL',cwd,env:execEnv}).trim();}else{r=cp.execSync(cmdLines,{encoding:'utf8',timeout:6500,killSignal:'SIGKILL',cwd,env:execEnv}).trim();}allLogs.push('✅ [PASS | '+tag+'] '+r);}catch(e){const errTxt=((e.stdout||'')+nl+(e.stderr||e.message||'')).trim().slice(-700);const normErr=errTxt.split(bslash).join('/');const fileFrames=[...normErr.matchAll(frameRe)].map(m=>m[1]);const hitWorkspaceFile=fileFrames.some(f=>f!==normTmp&&(f.startsWith(normCwd)||(!f.startsWith('/')&&!f.includes(':/'))));const isHang=e.code==='ETIMEDOUT'||/spawnSync .* ETIMEDOUT/i.test(errTxt);const isScriptBug=!isHang&&!hitWorkspaceFile&&/(?:SyntaxError|IndentationError|NameError|ImportError|ModuleNotFoundError|unexpected keyword argument|missing \\d+ required positional argument|takes \\d+ positional arguments|is not a constructor|fetch failed|ECONNREFUSED)/i.test(errTxt);if(isScriptBug){allLogs.push('⚠️ [VERIFIER_SCRIPT_INVALID | '+tag+'] '+errTxt);}else{fails++;const msg='❌ [FAIL | '+tag+'] '+errTxt;allLogs.push(msg);failDetails.push(msg);}}finally{try{if(fs.existsSync(tmpFile))fs.unlinkSync(tmpFile);}catch{}}});try{for(const f of listWs(cwd)){if(!beforeSet.has(f)){try{fs.unlinkSync(f);}catch{}}}}catch{}let addedFiles=[];try{const crypto=require('crypto');const snapFile=path.join(os.tmpdir(),'.loom_init_ws_'+crypto.createHash('md5').update(cwd).digest('hex').slice(0,12)+'.json');if(fs.existsSync(snapFile)){const initSet=new Set(JSON.parse(fs.readFileSync(snapFile,'utf8')));addedFiles=listWs(cwd).map(f=>path.relative(cwd,f).split(path.sep).join('/')).filter(r=>!initSet.has(r)&&!r.startsWith('__pycache__/')&&!r.startsWith('.pytest_cache/'));}}catch{}const hasStaticReject=(staticVerdict==='REJECT'&&staticIssues&&staticIssues.toUpperCase()!=='NONE');if(!hasStaticReject&&fails===0){process.exit(0);}const report=['<peer_verification_gate_failure>','🛑 [PEER_REASONER_GATE_REJECTED]: 回合收尾独立终审发现以下确凿问题，请立即修复后再结束回合：'];if(hasStaticReject)report.push('• [静态契约/洁净度违约]: '+staticIssues);if(failDetails.length)report.push('• [沙盒对抗验证失败]:'+nl+failDetails.join(nl));if(addedFiles.length)report.push('• [当前工作区新增文件清单]: '+addedFiles.slice(0,20).join(', ')+'（请确认无非需求测试输出或临时文件残留，多余文件请用 rm 清理）');report.push('请直接针对上述具体缺陷完成最小化修复与清理，验证无误后即可直接收尾交付。','</peer_verification_gate_failure>');console.log(report.join(nl));\""
+    target:
+      kind: "variable"
+      key: "sys.turn_stop_feedback"

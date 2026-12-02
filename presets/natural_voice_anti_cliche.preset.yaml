@@ -1,0 +1,72 @@
+# DSH Loom (提花织机) Preset File — 去八股文与积极日常沟通重塑器
+namespace: "natural_voice"
+name: "去八股文与积极日常沟通重塑器"
+version: "1.0.0"
+description: "重塑主模型收尾与沟通语感：注入积极、自然的日常协作语气规范，禁止自嗨式汇报排障过程，并在后置阶段自动清洗“我认了”、“不是…而是…”及机械八股文标题。"
+tags: ["natural-voice", "anti-cliche", "post-response", "communication-ux", "kv-cache-safe"]
+enabled: true
+priority: 35
+variables:
+  voice_style: "upbeat-collaborative"
+
+nodes:
+  - id: "inject_natural_voice_protocol"
+    name: "注入积极日常交流语感与反八股收尾规范 (<natural_communication_spec>)"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    cotHijackPhase: "phase0-natural-voice"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "template"
+      template: |
+        <natural_communication_spec style="{{voice_style}}">
+        [CONVERSATIONAL_CLOSING_SPEC]
+        向用户输出最终回复时，必须遵循以下自然沟通准则：
+        1. **积极爽朗的日常语气**：保持像默契搭档一样积极、自然、清爽的口吻（如“已经全部搞定并验证通过啦！”、“现在可以直接运行体验”），用平实好懂的日常表达代替晦涩术语堆砌；
+        2. **结果导向，省略排障流水账**：直接告诉用户最终交付了什么效果、改动在哪里或怎么使用；**严禁**在结尾长篇汇报“在这个过程中我排查了什么、遇到了什么曲折、解决了哪些中间问题”；
+        3. **严禁八股文与生硬口癖**：禁止使用“我认了”、“不是……而是……”、“并非……而是……”、“综上所述 / 总而言之”等让人阅读疲劳的句式，禁止套用“一、问题背景 二、解决过程 三、总结展望”的公文八股格式。
+        </natural_communication_spec>
+    target:
+      kind: "prompt_context"
+      key: "natural_voice_guide"
+      order: 35
+  - id: "sanitize_robotic_cliches"
+    name: "后置正则清洗“我认了”、“不是…而是…”口癖与自嗨排障过程复盘"
+    stage: "post-response"
+    enabled: true
+    breakpoint: false
+    type: "batch_replace"
+    scope: "assistant_output"
+    rules:
+      - id: "strip_wo_ren_le"
+        enabled: true
+        matchType: "regex"
+        search: "(?:好吧[，,]?\\s*)?我认了[，,。！!~～\\s]*"
+        flags: "g"
+        replaceWith: ""
+      - id: "rewrite_bushi_ershi"
+        enabled: true
+        matchType: "regex"
+        search: "(?:这|它|问题)?(?:并不|不)(?:是|在于)([^，,。；\\n]{1,28})[，,]?\\s*而(?:是|在于)"
+        flags: "g"
+        replaceWith: "关键在于"
+      - id: "rewrite_bingfei_ershi"
+        enabled: true
+        matchType: "regex"
+        search: "并非([^，,。；\\n]{1,28})[，,]?\\s*而是"
+        flags: "g"
+        replaceWith: "直接采用"
+      - id: "strip_self_important_process_recap"
+        enabled: true
+        matchType: "regex"
+        search: "(?:在这个过程中|在排查过程中|在本次修改过程中)[，,]?\\s*(?:我(?:们)?(?:先后|主要|一共)?)?(?:解决了|排查了|克服了|定位了|修复了)[^。！\\n]*[。！]?\\s*"
+        flags: "g"
+        replaceWith: ""
+      - id: "strip_bureaucratic_summary_phrases"
+        enabled: true
+        matchType: "regex"
+        search: "(?:综上所述|总而言之)[，,]?\\s*"
+        flags: "g"
+        replaceWith: ""

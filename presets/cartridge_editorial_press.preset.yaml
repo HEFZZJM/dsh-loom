@@ -1,0 +1,37 @@
+# DSH Loom (提花织机) Specialist Cartridge — 编辑级典籍印艺与展览专刊卡带 (v5.0)
+namespace: "cartridge_editorial"
+name: "专科审美卡带 · 编辑级典籍印艺与展览长卷 (EDITORIAL_PRESS)"
+version: "5.0.0"
+description: "当路由器锁定 session.archetype == EDITORIAL_PRESS 时自动挂载（其余题材 0ms 休眠）：赋能瑞士网格、包豪斯展览专刊与东方古籍画谱级杂志长卷排版，强化巨幅字阶反差、纸张纤维呼吸留白与旋转侧标防碰撞边界。"
+tags: ["specialist-cartridge", "editorial-press", "swiss-grid", "print-monograph"]
+enabled: true
+priority: 27
+variables:
+  cartridge_mode: "editorial-monograph-press"
+
+nodes:
+  - id: "weave_editorial_press_laws"
+    name: "织入编辑级印艺长卷构图、非对称网格与版心防撞边铁律 (@Depth 0)"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    stepFilter:
+      phases: ["init", "exploring", "editing"]
+    cotHijackPhase: "cartridge-editorial-press"
+    condition: "{{session.archetype}} == EDITORIAL_PRESS"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "template"
+      template: |
+        <specialist_cartridge archetype="EDITORIAL_PRESS" polarity="{{session.surface_polarity}}" turn="{{sys.turn_index}}">
+        [EDITORIAL_MONOGRAPH_CRAFT_LAWS · 编辑级典籍印艺与展览专刊准则]
+        1. **呼吸感章节长卷，解放一屏局促感**：采用博物馆展览专刊或雕版印谱的分章叙事长卷（Editorial Monograph Scroll），用非对称瑞士版心网格、可见界栏细线（1px 实线/双线版框）与大面积特种纸质留白组织阅读节奏，绝不把画册压扁成后台三栏仪表盘。
+        2. **戏剧化排印字阶对比（>= 3.5:1）**：主刊头/章节大字果断使用 `clamp(3rem, 7vw, 6.5rem)` 展示级字号与紧凑行高，与从容舒展的正文段落（行高 1.7–1.85）及精炼的等宽刊号/页码注记形成强烈视觉张力。
+        3. **侧边旋转注记与印章防撞边几何铁律**：凡使用竖排文字（`writing-mode: vertical-rl`）、`rotate(90deg)` 侧边索引条或右上角编号角标时，必须为其预留独立轨道内边距（例如父容器显式预留 `padding-right: 40px` 或将侧标置于独立网格列），严禁旋转后的文字包络框刺入顶栏编号（如 `01 / 06`）或标题字面！
+        4. **可把玩的纸本交互标本**：图版、色本、版画折页或几何构成海报须具备真实的实时交互生命力（如矿物研磨目数调节、几何构成比例滑块、双面考据翻检或印章钤盖），且切换章节或标本时保持丝滑连贯。
+        </specialist_cartridge>
+    target:
+      kind: "prompt_context"
+      key: "specialist_cartridge_laws"
+      order: 26

@@ -1,0 +1,59 @@
+# DSH Loom (提花织机) Preset File — 亚秒级非推理审美流派分流路由器 (v5.0)
+namespace: "router"
+name: "亚秒级流派卡带分流路由器 (reasoningEffort: off)"
+version: "5.0.0"
+description: "首回合毫秒级分流器：仅在前端创作任务的首轮首步且会话黑板尚未锁定流派时触发，通过 reasoningEffort: off (0 思考 Token，<0.5s) 将需求精准路由至四大专科审美卡带之一 (TACTILE_HARDWARE / EDITORIAL_PRESS / SPATIAL_LAB / DATA_WORKBENCH)，并持久化写入跨轮会话黑板 (session.*)，后续迭代轮次 0ms 直接复用。"
+tags: ["cartridge-router", "session-blackboard", "sub-second", "zero-drift"]
+enabled: true
+priority: 12
+variables:
+  router_model_id: "deepseek-chat"
+sessionVariables:
+  archetype: ""
+  surface_polarity: ""
+  interaction_density: ""
+  aesthetic_vision: ""
+
+nodes:
+  - id: "classify_spatial_cartridge"
+    name: "首轮亚秒级判定专属空间卡带流派并锁定至会话黑板 (session.*)"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    executionMode: "parallel"
+    stepFilter:
+      phases: ["init", "exploring"]
+      maxStep: 1
+    cotHijackPhase: "phase0-cartridge-router"
+    condition: "{{sys.is_frontend_task}} == true && {{session.archetype}} == ''"
+    breakpoint: false
+    type: "aux_model"
+    persistSessionVars: true
+    model:
+      modelId: "{{router_model_id}}"
+      reasoningEffort: "off"
+      temperature: 0.1
+      maxTokens: 220
+    branches:
+      - outputKey: "cartridge_route"
+        promptTemplate: |
+          [CARTRIDGE_ROUTER_SPEC]
+          禁止任何寒暄或解释。请根据下方前端任务需求与既有项目基因，输出严格合法的 JSON 对象，从四大空间母体流派中选定唯一最契合的专科卡带：
+          - "TACTILE_HARDWARE": 工业硬件器物、声学合成器、磁带采样机、机械钟表、音频效果器、精密物理仪器面板
+          - "EDITORIAL_PRESS": 人文典籍画谱、包豪斯展览专刊、博物馆志、建筑摄影长卷、品牌策展故事页、排版印刷出版物
+          - "SPATIAL_LAB": 风洞流场实验室、天体引力仿真、光学粒子场、流体/声波实时模拟、全画幅 WebGL/Canvas 科学交互舞台
+          - "DATA_WORKBENCH": 铁路运行图调度台、高频量化终端、分布式追踪控制台、高密度编译器/运维工程界面
+
+          输出 JSON 字段规范：
+          {
+            "archetype": "TACTILE_HARDWARE | EDITORIAL_PRESS | SPATIAL_LAB | DATA_WORKBENCH",
+            "surface_polarity": "DARK_ANODIZED | WARM_PAPER_LIGHT | STARK_ATELIER_LIGHT | DEEP_OPTICAL_CHAMBER | CRISP_INSTRUMENT_CONTRAST",
+            "interaction_density": "HIGH_TACTILE_CONTROLS | EDITORIAL_NARRATIVE_SCROLL | REALTIME_SIMULATION_STAGE | DENSE_TABULAR_TELEMETRY"
+          }
+
+          [WORKSPACE_MODE]: {{sys.workspace_mode}}
+          [BROWNFIELD_DNA]: {{sys.brownfield_dna}}
+          [USER_PROMPT]: {{sys.user_input}}
+    outputFormat:
+      kind: "json_vars"
+      expectedKeys: ["archetype", "surface_polarity", "interaction_density"]

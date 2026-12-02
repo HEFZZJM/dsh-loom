@@ -1,0 +1,64 @@
+# DSH Loom (提花织机) Preset File — 零延迟确定性代码预定位与输入脱敏
+namespace: "ctx_guard"
+name: "零延迟确定性代码预定位与输入脱敏"
+version: "5.0.0"
+description: "每轮首步以零 LLM 延迟执行本地多语言目录树、符号骨架与既有项目基因 (Brownfield DNA) 确定性扫描，建立初始工作区文件基线快照 (.loom_init_ws)，同时原位脱敏用户输入中的敏感密钥，不对主模型施加任何弱模型策略偏置。"
+tags: ["code-localization", "zero-interference", "security", "cache-safe"]
+enabled: true
+priority: 10
+variables:
+  project_codename: "DSH_LOOM_CORE"
+  mask_placeholder: "[REDACTED_SECRET]"
+
+nodes:
+  - id: "mask_sensitive_tokens"
+    name: "拦截并脱敏用户输入中的 API Key 与 Token"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    breakpoint: false
+    type: "batch_replace"
+    scope: "user_input"
+    rules:
+      - id: "mask_sk_key"
+        enabled: true
+        matchType: "regex"
+        search: "(sk-[a-zA-Z0-9_-]{8,}|ghp_[a-zA-Z0-9]{10,})"
+        flags: "g"
+        replaceWith: "{{mask_placeholder}}"
+  - id: "collect_workspace_info"
+    name: "执行本地确定性目录树、符号行号与初始文件基线扫描（0ms LLM 开销）"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    executionMode: "parallel"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "script"
+      command: "node -e \"const fs=require('fs'),path=require('path'),os=require('os'),crypto=require('crypto'),cp=require('child_process');const nl=String.fromCharCode(10);const rawCwd=process.env.LOOM_WORKSPACE||process.cwd();let realCwd=rawCwd;try{realCwd=fs.realpathSync(rawCwd);}catch{}const q=(process.env.LOOM_USER_INPUT||'').toLowerCase();const kws=(q.match(/[a-z_][a-z0-9_]{2,}/g)||['main','solve','run','test']).slice(0,10);const files=[];const allRel=[];const hits=[];const skip=new Set(['node_modules','.git','lib','dist','__pycache__','.pytest_cache','.npm-cache','.pnpm-store','.venv','venv']);function walkAll(d,depth=0){if(depth>4||!fs.existsSync(d))return;try{for(const e of fs.readdirSync(d,{withFileTypes:true})){if(skip.has(e.name)||e.name.startsWith('._')||e.name==='.DS_Store')continue;const p=path.join(d,e.name);if(e.isDirectory())walkAll(p,depth+1);else allRel.push(path.relative(realCwd,p).split(path.sep).join('/'));}}catch{}}walkAll(realCwd);try{const snapFile=path.join(os.tmpdir(),'.loom_init_ws_'+crypto.createHash('md5').update(realCwd).digest('hex').slice(0,12)+'.json');if(!fs.existsSync(snapFile))fs.writeFileSync(snapFile,JSON.stringify(allRel),'utf8');}catch{}let gitList=[];if(fs.existsSync(path.join(realCwd,'.git'))){try{gitList=cp.execSync('git ls-files',{cwd:realCwd,encoding:'utf8',timeout:1500,stdio:['ignore','pipe','ignore']}).trim().split(nl).map(s=>s.trim()).filter(Boolean);}catch{}}function inspectFile(rel,p){if(rel.endsWith('__init__.py'))return;let st;try{st=fs.statSync(p);}catch{return;}files.push('FILE: '+rel+' ('+st.size+'B)');if(files.length>40||st.size>250000||st.size===0)return;try{const fd=fs.openSync(p,'r');const sample=Buffer.alloc(Math.min(12000,st.size));const bytesRead=fs.readSync(fd,sample,0,sample.length,0);fs.closeSync(fd);const slice=sample.subarray(0,bytesRead);if(slice.subarray(0,Math.min(1024,bytesRead)).includes(0))return;const rawTxt=slice.toString('utf8');const lines=rawTxt.split(nl);let fileHits=0;lines.forEach((l,i)=>{if(fileHits<5&&hits.length<48&&(/^\\s*(?:def|class|async\\s+def|func|fn|subroutine|program)\\s+[a-zA-Z0-9_]+|export\\s+(?:class|function|interface|const)|module\\.exports|function\\s+[a-zA-Z0-9_]+|^(?:int|void|double|float|char|bool|auto|size_t|static\\s+\\w+)\\s+[a-zA-Z0-9_:<>*&\\s]+\\(/.test(l)||(fileHits<2&&kws.some(k=>l.toLowerCase().includes(k))))){hits.push('HIT: '+rel+':'+(i+1)+' | '+l.trim().slice(0,120));fileHits++;}});}catch{}}const targetList=gitList.length>0?gitList.filter(r=>!skip.has(r.split('/')[0])):allRel;for(const rel of targetList){if(files.length>=48)break;inspectFile(rel,path.join(realCwd,rel));}const fileBlock=files.length>0?files.slice(0,40).join(nl):'(EMPTY_WORKSPACE: 当前工作区为空目录，无任何已存在文件)';const hitBlock=hits.length>0?hits.join(nl):'(无预提取代码符号)';console.log('WORKSPACE: '+realCwd+nl+'[GIT_TRACKED_FILES]'+nl+fileBlock+nl+'[SYMBOL_SKELETON]'+nl+hitBlock);\""
+    target:
+      kind: "variable"
+      key: "raw_env_info"
+  - id: "inject_clean_summary"
+    name: "注入确定性工作区代码地图与洁净沙盒边界说明"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "template"
+      template: |
+        <code_localization_map project="{{project_codename}}">
+        {{raw_env_info}}
+        [WORKSPACE_FACTS_AND_HYGIENE]
+        - 工作区绝对路径: {{sys.workspace}} (Turn #{{sys.turn_index}} | Mode={{sys.workspace_mode}})
+        - 会话跨轮记忆摘要: 累计触碰文件={{sys.session_files_touched}} | 既有项目基因={{sys.brownfield_dna}}
+        - 上方为当前工作区的真实文件清单与符号行号索引，可直接调用 `read`/`write` 操作目标文件，跳过盲目全仓 `ls`/`find`。
+        - 工作区洁净纪律：任何临时探针脚本、中间试验数据或测试运行副产物请写入 `/tmp`（若验证过程在工作区产生了非需求文件，结束前务必清理），可能长时间阻塞的命令请加 `timeout` 保护。
+        </code_localization_map>
+    target:
+      kind: "prompt_context"
+      key: "workspace_snapshot"
+      order: 10

@@ -1,0 +1,136 @@
+# DSH Loom (提花织机) Preset File — 零干扰两级可逆日志脱水与物理时钟熔断
+namespace: "log_distiller"
+name: "零干扰两级可逆日志脱水与物理时钟熔断"
+version: "5.0.0"
+description: "零干扰可逆日志脱水、探索空转微锚定与物理时钟熔断：保留主模型 100% 原生强化学习推理自由度；在冗长报错栈出现时执行可逆两级脱水，并在长程纯探索空转、连续 4 步崩溃或物理时钟预算剩余不足 25% 时织入 @Depth 0 极简客观收敛提醒。"
+tags: ["log-distillation", "zero-interference", "wallclock-budget", "post-tool", "kv-cache-safe"]
+enabled: true
+priority: 20
+variables:
+  compress_threshold: 200
+  aux_model_id: "deepseek-chat"
+
+nodes:
+  - id: "strip_ansi_and_internal_frames"
+    name: "正则剥离工具输出中的 ANSI 颜色码与 node_modules 内部调用栈"
+    stage: "post-tool"
+    enabled: true
+    breakpoint: false
+    type: "batch_replace"
+    scope: "last_tool_output"
+    rules:
+      - id: "strip_ansi"
+        enabled: true
+        matchType: "regex"
+        search: "\\u001b\\[[0-9;]*[a-zA-Z]"
+        flags: "g"
+        replaceWith: ""
+      - id: "strip_progress"
+        enabled: true
+        matchType: "regex"
+        search: "^\\[progress\\].*\\n?"
+        flags: "gm"
+        replaceWith: ""
+      - id: "fold_node_modules_stack"
+        enabled: true
+        matchType: "regex"
+        search: "(\\s+at\\s+[^\\n]*node_modules[^\\n]*\\n)+"
+        flags: "g"
+        replaceWith: "    ... [已折叠 node_modules 内部框架调用栈]\n"
+  - id: "distill_long_tool_log"
+    name: "当工具报错输出超长时，调用两级脱水引擎提取报错文件:行号与根因"
+    stage: "post-tool"
+    enabled: true
+    executionMode: "parallel"
+    condition: "{{sys.is_distillable_tool_log}} == true && {{sys.last_tool_length}} > {{log_distiller.compress_threshold}}"
+    breakpoint: false
+    type: "aux_model"
+    model:
+      modelId: "{{aux_model_id}}"
+      reasoningEffort: "off"
+      temperature: 0.1
+    branches:
+      - outputKey: "distilled_log"
+        promptTemplate: |
+          禁止输出长篇表格或冗余解释。请将以下工具 ({{sys.last_tool_name}}) 的终端日志压缩为 4-8 行极简诊断摘要，必须完整保留所有 FAIL/Error 行、报错文件路径:行号以及期望值与实际值差异：
+          {{sys.last_tool_output}}
+    outputFormat:
+      kind: "text"
+  - id: "replace_bloated_tool_output"
+    name: "将冗长原始报错输出原地替换为高密度诊断摘要（保留可逆展开句柄）"
+    stage: "post-tool"
+    enabled: true
+    condition: "{{sys.is_distillable_tool_log}} == true && {{sys.last_tool_length}} > {{log_distiller.compress_threshold}}"
+    breakpoint: false
+    type: "batch_replace"
+    scope: "last_tool_output"
+    rules:
+      - id: "replace_full_tool_log"
+        enabled: true
+        matchType: "slot"
+        search: "*"
+        replaceWith: |
+          [工具输出已由提花织机脱水压缩 · 原文句柄 {{sys.last_tool_ref}}]
+          {{log_distiller.distilled_log}}
+          [📦 如需查看完整堆栈或按关键词/行号检索原文，请调用工具 loom_expand(ref="{{sys.last_tool_ref}}", grep="...", startLine=1, endLine=50)]
+  - id: "inject_stagnation_pivot_cot"
+    name: "连续 4 步及以上崩溃停滞时的客观破局熔断提醒"
+    stage: "post-tool"
+    enabled: true
+    stepFilter: "phase == diagnosing"
+    cotHijackPhase: "phase3b-stagnation-pivot"
+    condition: "{{sys.command_crashed}} == true && {{sys.is_stagnating}} == true"
+    breakpoint: false
+    type: "batch_replace"
+    scope: "last_tool_output"
+    rules:
+      - id: "append_stagnation_pivot_hijack"
+        enabled: true
+        matchType: "slot"
+        search: "*"
+        replaceWith: |
+          {{sys.last_tool_output}}
+
+          <stagnation_circuit_breaker error_streak="{{sys.consecutive_error_steps}}">
+          ⚠️ [STAGNATION_ALERT]: 已连续 {{sys.consecutive_error_steps}} 步执行报错。请停止沿同一失败路径微调猜测，先在 `/tmp` 中构造最小隔离探针核实输入格式、依赖环境或核心状态假设后再实施修复。
+          </stagnation_circuit_breaker>
+  - id: "inject_wallclock_budget_alert"
+    name: "物理时钟预算剩余不足 25% 时的单次落盘收敛提醒"
+    stage: "post-tool"
+    enabled: true
+    cotHijackPhase: "wallclock-budget-wrapup"
+    condition: "{{sys.needs_budget_wrapup}} == true"
+    breakpoint: false
+    type: "batch_replace"
+    scope: "last_tool_output"
+    rules:
+      - id: "append_wallclock_budget_alert"
+        enabled: true
+        matchType: "slot"
+        search: "*"
+        replaceWith: |
+          {{sys.last_tool_output}}
+
+          <wallclock_budget_alert elapsed="{{sys.elapsed_sec}}s" budget="{{sys.budget_sec}}s">
+          ⏰ [WALL_CLOCK_BUDGET_ALERT]: 当前回合已运行 {{sys.elapsed_sec}} 秒（时间预算剩余不足 25%）。请立即停止外围探索或次要调优，优先将当前最优可用代码/结果落盘至需求指定路径，清理工作区非需求临时文件，完成最小冒烟验证后直接收尾交付。
+          </wallclock_budget_alert>
+  - id: "inject_exploration_thrash_anchor"
+    name: "长程纯探索空转 (>=9步未编辑) 时的 @Depth 0 收敛落地微锚定"
+    stage: "post-tool"
+    enabled: true
+    cotHijackPhase: "exploration-thrash-micro-anchor"
+    condition: "{{sys.is_exploration_thrashing}} == true"
+    breakpoint: false
+    type: "batch_replace"
+    scope: "last_tool_output"
+    rules:
+      - id: "append_exploration_thrash_anchor"
+        enabled: true
+        matchType: "slot"
+        search: "*"
+        replaceWith: |
+          {{sys.last_tool_output}}
+
+          <exploration_convergence_anchor step="{{sys.step_index}}" reads="{{sys.read_count}}">
+          🧭 [EXPLORATION_CONVERGENCE_ANCHOR]: 已连续阅读检索 {{sys.read_count}} 次而尚未落盘修改。当前上下文定位信息已充分，请收敛阅读范围，直接基于已定位代码实施最小闭环修改并运行验证。
+          </exploration_convergence_anchor>

@@ -1,0 +1,37 @@
+# DSH Loom (提花织机) Specialist Cartridge — 沉浸式科学仿真与物理流场实验室卡带 (v5.0)
+namespace: "cartridge_spatial"
+name: "专科审美卡带 · 全画幅物理仿真与科学流场舞台 (SPATIAL_LAB)"
+version: "5.0.0"
+description: "当路由器锁定 session.archetype == SPATIAL_LAB 时自动挂载（其余题材 0ms 休眠）：构建以高分屏全画幅实时物理/流体/光学画布为绝对主角的科学实验舞台，严格隔离 Canvas 原生绘制标尺与悬浮 HUD 面板。"
+tags: ["specialist-cartridge", "spatial-lab", "physics-simulation", "scientific-canvas"]
+enabled: true
+priority: 28
+variables:
+  cartridge_mode: "spatial-simulation-stage"
+
+nodes:
+  - id: "weave_spatial_lab_laws"
+    name: "织入全画幅科学流场舞台、物理守恒解算与 HUD 图层隔离律 (@Depth 0)"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    stepFilter:
+      phases: ["init", "exploring", "editing"]
+    cotHijackPhase: "cartridge-spatial-lab"
+    condition: "{{session.archetype}} == SPATIAL_LAB"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "template"
+      template: |
+        <specialist_cartridge archetype="SPATIAL_LAB" polarity="{{session.surface_polarity}}" turn="{{sys.turn_index}}">
+        [SPATIAL_SIMULATION_LAB_LAWS · 全画幅物理流场与科学可视化准则]
+        1. **仿真舞台占满核心视野（>= 70% 首屏面积）**：将高分屏 `<canvas>`（严格乘以 `devicePixelRatio` 消除锯齿）作为绝对视觉中心；首帧加载即刻运行真实的数值积分/流线场/压力云图/轨道演化，呈现丰富细腻的矢量箭头、等势线、尾迹流线或几何包络，严禁黑屏等待点击。
+        2. **真实数理内核驱动视觉**：风洞翼型（如 NACA 四位数弯度/厚度/迎角）、天体引力、波动干涉等模型必须由真实的物理公式实时解算升力/阻力系数、速度环量或能量守恒读数，鼠标指针移入画布可直接作为流场探针或局部扰动源实时反馈局部物理量。
+        3. **Canvas 标尺与 DOM 浮层绝对零重影**：坐标轴刻度与物理图例统一只由一层负责——要么全部在 `<canvas>` 内留出安全边距精细绘制，要么全部放在带高不透明度深色/浅色实体底衬（alpha >= 0.82）的紧凑实验控制舱内，严禁在无底衬状态下把 DOM 文本叠在动态流线或网格刻度线上！
+        4. **经典工况预设一键切换**：提供 3–5 组物理特征鲜明的经典实验预设（如层流巡航 / 临界大迎角失速 / 超薄对称翼等），点击即刻平滑切换参数并重绘流场包线。
+        </specialist_cartridge>
+    target:
+      kind: "prompt_context"
+      key: "specialist_cartridge_laws"
+      order: 26

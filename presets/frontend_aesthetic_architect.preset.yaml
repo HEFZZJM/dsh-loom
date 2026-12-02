@@ -1,0 +1,214 @@
+# DSH Loom (提花织机) Preset File — 跨轮持久化审美记忆 + 框架水合与 Metal GPU 原生多模态视觉引擎 (v6.0)
+namespace: "aesthetic_engine"
+name: "跨轮记忆与原生多模态反AI味审美闭环织机"
+version: "6.0.0"
+description: "v6.0 全栈真视觉创作引擎：1) 磁盘持久化 session.* 黑板跨重启 0ms 复用，并支持显式换风格转向检测 (Pivot Unlock)；2) 编辑期毫秒级静态设计变量与语法快检；3) 回合收尾自动适配静态 HTML 与现代前端框架 (Vite/React/Vue/Next/Astro 自动拉起本地 DevServer 水合)，启用 macOS Metal GPU 加速截取 1440x900 与洁净态 390x844 高清 PNG 直喂 peer-reasoner 看图终审。"
+tags: ["frontend-aesthetics", "session-persistence", "pivot-aware", "framework-devserver", "metal-gpu-cdp", "native-multimodal-vision"]
+enabled: true
+priority: 25
+variables:
+  cognition_mode: "holistic-genre-true-multimodal-cognition"
+  aux_model_id: "deepseek-chat"
+  visual_gate_model_id: "peer-reasoner"
+
+nodes:
+  - id: "synthesize_bespoke_art_direction"
+    name: "首轮并行推导领域专属空间母体北极星并锁定至跨轮黑板 (session.aesthetic_vision)"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    executionMode: "parallel"
+    stepFilter:
+      phases: ["init", "exploring"]
+      maxStep: 1
+    cotHijackPhase: "phase0-bespoke-art-direction"
+    condition: "({{sys.is_frontend_task}} == true || {{log_distiller.task_type}} == FRONTEND_UI || {{log_distiller.task_type}} == frontend_ui) && {{session.aesthetic_vision}} == ''"
+    breakpoint: false
+    type: "aux_model"
+    persistSessionVars: true
+    model:
+      modelId: "{{aux_model_id}}"
+      temperature: 0.4
+      maxTokens: 850
+    branches:
+      - outputKey: "aesthetic_vision"
+        promptTemplate: |
+          [BESPOKE_ART_DIRECTION_SYNTHESIS_SPEC]
+          禁止输出任何角色扮演前缀、寒暄或具体代码清单。请结合已路由的空间流派与工作区既有基因，推导专属的《空间母体与视觉艺术指导简报》（控制在 340 字以内，严格包含以下三点）：
+          1. [PROTAGONIST_AND_MACRO_COMPOSITION · 领域空间母体与主次构图]: 严禁将一切题材塞进同质化的「顶栏 + 三栏等分 Bento 后台工作台」！必须忠实贯彻当前选定流派（`{{session.archetype}}`）的空间母体——工业器物直接做实体机身与精密机械面板；人文典籍/展览专刊做呼吸感充沛的编辑级长卷；物理科学实验做全画幅实时画布舞台；专业调度台做高密度折线运行图与等宽矩阵。若当前为既有代码库 (`{{sys.workspace_mode}} == brownfield`)，必须无缝延续既有配色变量与字族体系。
+          2. [ATMOSPHERIC_WORLDVIEW_AND_TONE · 物理媒介质感、色彩极性与排印张力]: 明确表面材质肌理（如阳极氧化铝倒角、特种棉纸印痕、深空风洞光学腔、瑞士时刻表白底黑线）、明暗色彩极性（`{{session.surface_polarity}}`）与「展示级大字 / 阅读正文 / 等宽精密刻度」三级字阶对比（主标题与正文字号比 >= 2.2:1），严禁廉价蓝紫霓虹渐变（#6366f1/#a855f7）或低于 4.5:1 的弱对比度灰字。
+          3. [EXPRESSIVE_SOUL_AND_VITALITY · 鲜活首帧细节与零重影几何纪律]: 明确首帧加载即呈现的高密度几何/光学细节（严禁空白黑屏画布），确保角标、旋转侧标与动态 `<canvas>` 波形/流线之间留足安全边距或实体底衬，并定义点击、拖拽或调参时的即时物理/声光反馈。
+
+          [ROUTED_ARCHETYPE]: {{session.archetype}} ({{session.surface_polarity}} / {{session.interaction_density}})
+          [WORKSPACE_MODE]: {{sys.workspace_mode}} | {{sys.brownfield_dna}}
+          [USER_PROMPT]
+          {{sys.user_input}}
+    outputFormat:
+      kind: "text"
+
+  - id: "inject_first_principles_aesthetic_cot"
+    name: "注入跨轮零漂移审美北极星与多模态渲染闭环准则 (<cot_aesthetic_hijack>)"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    stepFilter:
+      phases: ["init", "exploring", "editing"]
+    cotHijackPhase: "phase1-first-principles-aesthetic-cot"
+    condition: "{{sys.is_frontend_task}} == true || {{log_distiller.task_type}} == FRONTEND_UI || {{log_distiller.task_type}} == frontend_ui"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "template"
+      template: |
+        <cot_aesthetic_hijack mode="{{cognition_mode}}" turn="{{sys.turn_index}}" archetype="{{session.archetype}}" pivot="{{sys.pivot_kind}}">
+        [HOLISTIC_ART_DIRECTION_NORTH_STAR]
+        {{session.aesthetic_vision}}
+
+        [SESSION_AND_BROWNFIELD_CONTINUITY_LOCK]
+        - 当前会话轮次: Turn #{{sys.turn_index}} | 工作区形态: {{sys.workspace_mode}} | 锁定空间卡带: {{session.archetype}} ({{session.surface_polarity}}) | 转向标记: {{sys.pivot_kind}}
+        - 既有工作区基因快照: {{sys.brownfield_dna}}
+        - 若转向标记为 `aesthetic_restyle`（用户显式要求更换视觉风格/重做主题）：请彻底切换至新选定流派（`{{session.archetype}}` / `{{session.surface_polarity}}`）的配色变量、字族体系与空间构图，同时完整保留既有业务逻辑、数据结构与交互功能闭环！
+        - 若无风格转向且当前为多轮迭代 (`Turn > 1`) 或既有项目扩建 (`brownfield`)：严格沿用已有 CSS 自定义属性名、字族栈、表面极性与交互手感增量演进，严禁推倒重换配色风格或破坏既有模块的交互状态闭环。
+
+        [GLOBAL_AESTHETIC_COGNITION_MANDATE · 反同质化与零微瑕交付准则]
+        在构思与实现前端作品时，请在思考链中严格贯彻以下第一性原理准则：
+        1. [GENRE_TRUE_SPATIAL_ARCHETYPE · 忠于题材母体，拒绝万金油后台模板]:
+           严禁套用「居中 Hero + 三个圆角卡片」或千篇一律的「顶栏 + 左中右三栏 Bento 管理台」外壳！硬件器物就做纯粹的实体机身面板与精密机械表盘；典籍策展就做从容呼吸的编辑级杂志长卷；物理实验就做沉浸式全画幅动态画布；精密调度就做高密度专业图表主舞台。
+        2. [TYPOGRAPHIC_TENSION_AND_TACTILE_CRAFT · 字阶戏剧张力与微距物理质感]:
+           建立鲜明的字号与字重反差（展示主标题、叙事正文、tabular-nums 等宽刻度参数层次分明），使用离线即时可用的高质感本地字体栈（勿依赖阻塞渲染的慢速外链字体）。用精细 SVG 刻度、Canvas 微距肌理/动态波形与多层物理阻尼过渡塑造真实触感，拒绝扁平简陋的裸 div 色块。
+        3. [ZERO_MICRO_COLLISION_GEOMETRY · 角标、旋转侧标与画布零重影铁律]:
+           严禁未预留轨道内边距的 `position:absolute` 徽章、印章或 `rotate(90deg)` / `vertical-rl` 侧边标尺刺入相邻标题、编号（如右上角 `01 / 06`）或按钮；严禁将无实体底衬（alpha < 0.7）的细小 DOM 文本裸叠在高频绘制的 `<canvas>` 波形、粒子或坐标轴笔画之上；严禁给多行文本误设固定高度加 `overflow:hidden` 导致截断。
+        4. [READABILITY_AND_CLEAN_DELIVERY · 真实像素可读性与洁净工作区铁律]:
+           严守 WCAG 对比度底线（正文与辅助刻度对比度均须 >= 4.5:1，最小辅助字号 >= 10px，深底忌暗灰字，浅纸底忌过淡字）。保持交付工作区绝对洁净——不要在项目目录中遗留任何临时调试截图（*.png/*.jpg）或临时脚本；回合收尾时系统将自动拉起无头 Chrome 截取真实高清 PNG 并交由原生多模态视觉门禁直接看图终审。
+        5. [ORGANIC_VITALITY_AND_REAL_INTERACTION · 鲜活首帧渲染与真实交互闭环]:
+           所有 Canvas / SVG 在页面加载首帧必须立即绘出饱满细腻的初始画面（适配 `devicePixelRatio` 高分屏），所有旋钮、拨杆、色卡、琴键或参数滑块必须绑定真实的物理演化、Web Audio 音频合成（置于用户手势回调内安全唤醒）或视觉状态流转，杜绝无响应假控件。
+        </cot_aesthetic_hijack>
+    target:
+      kind: "prompt_context"
+      key: "frontend_aesthetic_blueprint"
+      order: 25
+
+  - id: "audit_aesthetic_vitality"
+    name: "前端文件落盘后执行毫秒级静态设计变量、JS语法与交互完备度快检"
+    stage: "post-tool"
+    enabled: true
+    stepFilter:
+      phases: ["editing"]
+    cotHijackPhase: "phase2-aesthetic-vitality-audit"
+    condition: "{{sys.command_crashed}} == false && ({{sys.is_frontend_task}} == true || {{log_distiller.task_type}} == FRONTEND_UI || {{log_distiller.task_type}} == frontend_ui)"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "script"
+      command: "node -e \"const fs=require('fs'),path=require('path'),vm=require('vm');const nl=String.fromCharCode(10),hash=String.fromCharCode(35);const cwd=process.env.LOOM_WORKSPACE||process.cwd();const skip=new Set(['node_modules','.git','lib','dist','__pycache__','.pytest_cache','tests']);const feFiles=[];function walk(d,depth=0){if(depth>4||!fs.existsSync(d))return;for(const e of fs.readdirSync(d,{withFileTypes:true})){if(skip.has(e.name))continue;const p=path.join(d,e.name);if(e.isDirectory())walk(p,depth+1);else if(/\\.(html|htm|css|scss|vue|svelte|jsx|tsx)$/i.test(e.name)&&!/(^|_)(test|spec|config)/i.test(e.name)){try{feFiles.push({rel:path.relative(cwd,p).split(path.sep).join('/'),text:fs.readFileSync(p,'utf8')});}catch{}}}}walk(cwd);if(!feFiles.length){console.log('[NO_FRONTEND_FILES]');process.exit(0);}const combined=feFiles.map(f=>f.text).join(nl);const totalLines=combined.split(/\\r?\\n/).length;const customVars=new Set((combined.match(/--[a-zA-Z0-9_-]+\\s*:/g)||[]).map(s=>s.replace(/\\s*:$/,'')));const clicheRe=new RegExp(hash+'(?:007bff|0000ff|ff0000)(?![0-9a-fA-F])','gi');const rawCliches=(combined.match(clicheRe)||[]);const hasLayout=/display\\s*:\\s*(?:grid|flex|inline-flex|inline-grid)/i.test(combined);const hasTypoScale=/font-family\\s*:/i.test(combined)&&(/letter-spacing\\s*:|line-height\\s*:|clamp\\s*\\(/i.test(combined));const hasAffordance=/:hover|:active|:focus-visible|transition\\s*:|animation\\s*:|@keyframes/i.test(combined);const interactiveMatches=(combined.match(/addEventListener|onclick|oninput|onchange|classList|querySelector|createElement|requestAnimationFrame|export\\s+function/g)||[]);const hasInteractiveLogic=interactiveMatches.length>0;const jsSyntaxErrors=[];for(const f of feFiles){if(/\\.html?$/i.test(f.rel)){const scriptRe=/<script([^>]*)>([\\s\\S]*?)<\\/script>/gi;let m;while((m=scriptRe.exec(f.text))!==null){const attrs=m[1]||'';if(/\\btype\\s*=\\s*[^>]*(?:module|importmap|json|template)/i.test(attrs))continue;const code=m[2].trim();if(!code)continue;try{new vm.Script(code,{filename:f.rel});}catch(err){jsSyntaxErrors.push(f.rel+' 内联脚本语法错误: '+String(err.message||err).split(nl)[0]);}}}}const hasCiScript=fs.existsSync(path.join(cwd,'tests/run_ci.py'));const issues=[];if(jsSyntaxErrors.length>0)issues.push(...jsSyntaxErrors.slice(0,2));if(customVars.size<4)issues.push('尚未建立成体系的自定义设计变量调色板 (检测到 '+customVars.size+' 个自定义属性)');if(rawCliches.length>0)issues.push('存在未经调校的浏览器原生刺眼纯色 ('+rawCliches.slice(0,3).join(', ')+')');if(!hasLayout)issues.push('缺少现代空间布局结构 (Grid / Flex)');if(!hasTypoScale)issues.push('排印层级对比不足 (缺少字族定义或字距/行高/流体字号调校)');if(!hasAffordance)issues.push('缺少可感知的微交互状态反馈 (:hover/:active/transition/animation)');if(!hasInteractiveLogic)issues.push('缺少真实的交互状态闭环与 DOM 事件/组件渲染逻辑');if(issues.length===0){console.log('[AESTHETIC_VITALITY_AUDIT: PASS] ('+totalLines+' 行实现 / '+customVars.size+' 个设计变量 / '+interactiveMatches.length+' 处交互绑定)。请在思考链中审视：1) 版式是否真正忠于锁定流派的空间母体而非套壳后台；2) 角标/旋转侧标/Canvas小窗是否零重叠且无临时文件残留。'+(hasCiScript?'若已完成全部修改，请执行 python3 tests/run_ci.py 完成验证后收尾。':'确认构图与交互细节到位后即可收官交付（收尾时将自动运行无头 Chrome 截屏与原生多模态看图终审）。'));}else{console.log('[AESTHETIC_VITALITY_AUDIT: NEEDS_REFINEMENT] 发现以下基础实现待完善项：'+issues.join('；')+'。');}\""
+    target:
+      kind: "variable"
+      key: "vitality_audit_report"
+
+  - id: "append_aesthetic_polish_check"
+    name: "将轻量全局审美自省提示织入工具回调尾部 (@Depth 0)"
+    stage: "post-tool"
+    enabled: true
+    stepFilter:
+      phases: ["editing"]
+    cotHijackPhase: "phase2-aesthetic-refinement"
+    condition: "{{sys.command_crashed}} == false && {{sys.verify_signal}} not_contains <<LOOM_VERIFY>> && {{aesthetic_engine.vitality_audit_report}} contains AESTHETIC_VITALITY_AUDIT"
+    breakpoint: false
+    type: "batch_replace"
+    scope: "last_tool_output"
+    rules:
+      - id: "append_ui_craft_reminder"
+        enabled: true
+        matchType: "slot"
+        search: "*"
+        replaceWith: |
+          {{sys.last_tool_output}}
+
+          <cot_step_hijack phase="holistic_aesthetic_reflection" step="{{sys.step_index}}">
+          {{aesthetic_engine.vitality_audit_report}}
+          </cot_step_hijack>
+
+  - id: "run_headless_browser_visual_probe"
+    name: "回合收尾自动适配静态 HTML / 框架 DevServer (Vite/Next/Astro) 并拉起无头 Chrome 截取双视口高清 PNG"
+    stage: "turn-stopping"
+    enabled: true
+    condition: "{{sys.is_frontend_task}} == true"
+    cotHijackPhase: "turn-stop-browser-visual-probe"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "script"
+      timeoutMs: 42000
+      command: "node -e \"const fs=require('fs'),path=require('path'),cp=require('child_process');const nl=String.fromCharCode(10),dq=String.fromCharCode(34);const cwd=process.env.LOOM_WORKSPACE||process.cwd();const vars=JSON.parse(process.env.LOOM_VARS_JSON||'{}');const probeScript=vars['sys.loom_probe_script']||path.resolve(process.cwd(),'scripts/visual-browser-probe.mjs');const gateRound=vars['sys.turn_stop_gate_count']||'1';const skip=new Set(['node_modules','.git','lib','dist','.next','.astro','__pycache__','.pytest_cache','tests']);const feFiles=[];const strayDebugFiles=[];let hasHtml=false;let hasFrameworkEntry=false;try{const pkgP=path.join(cwd,'package.json');if(fs.existsSync(pkgP)){const pkgObj=JSON.parse(fs.readFileSync(pkgP,'utf8'));if(pkgObj&&pkgObj.name!=='dsh-loom'){const deps=Object.keys(Object.assign({},pkgObj.dependencies,pkgObj.devDependencies));if(deps.some(k=>/^(?:vite|next|astro|nuxt|react|vue|svelte|react-scripts|@vitejs\\/|@sveltejs\\/kit|@vue\\/cli-service)$/.test(k))||(pkgObj.scripts&&pkgObj.scripts.dev)){hasFrameworkEntry=true;}}}}catch{}function walk(d,depth=0){if(depth>4||!fs.existsSync(d))return;try{for(const e of fs.readdirSync(d,{withFileTypes:true})){if(skip.has(e.name)||e.name.startsWith('._')||e.name==='.DS_Store')continue;const p=path.join(d,e.name);const rel=path.relative(cwd,p).split(path.sep).join('/');if(e.isDirectory())walk(p,depth+1);else if(/^(?:shot|crop|hero|debug|tmp|temp|probe|test-shot)[-_.].*\\.(?:png|jpg|jpeg|webp|mjs|js)$/i.test(e.name)){strayDebugFiles.push(rel);}else if(/\\.(html|htm|css|scss|js|mjs|ts|jsx|tsx|vue|svelte|astro)$/i.test(e.name)&&!/(^|_)(test|spec|config|d\\.ts)/i.test(e.name)){const st=fs.statSync(p);if(st.size<=260000){if(/\\.html?$/i.test(e.name))hasHtml=true;if(/\\.(jsx|tsx|vue|svelte|astro)$/i.test(e.name))hasFrameworkEntry=true;feFiles.push({rel,size:st.size,mtime:st.mtimeMs,text:fs.readFileSync(p,'utf8')});}}}}catch{}}walk(cwd);if(!hasHtml&&!hasFrameworkEntry){console.log('[NO_HTML_ENTRY_FOUND]');process.exit(0);}let probeOut='[HEADLESS_BROWSER_VISUAL_PROBE status='+dq+'SKIPPED'+dq+']';if(process.env.LOOM_SKIP_BROWSER_PROBE!=='1'&&fs.existsSync(probeScript)){const args=[probeScript,'--workspace='+cwd,'--mode=full'];if(process.env.LOOM_VISUAL_OUT_DIR){args.push('--screenshot-dir='+path.join(process.env.LOOM_VISUAL_OUT_DIR,'gate-round-'+gateRound));}try{probeOut=cp.execFileSync(process.execPath,args,{cwd,encoding:'utf8',timeout:36000,stdio:['ignore','pipe','pipe']}).trim();}catch(e){probeOut=((e.stdout||'')+nl+'[PROBE_EXEC_NOTE] '+String(e.message||'timeout').slice(0,200)).trim();}}if(strayDebugFiles.length>0){probeOut=probeOut.replace('status='+dq+'CLEAN_PASS'+dq,'status='+dq+'DEFECTS_DETECTED'+dq).replace('status='+dq+'PASS_WITH_WARNINGS'+dq,'status='+dq+'DEFECTS_DETECTED'+dq)+nl+'• ❌ [工作区残留临时调试文件 (必须清理)]: '+strayDebugFiles.join(', ');}feFiles.sort((a,b)=>(Number(/\\.(jsx|tsx|vue|svelte|astro|html?)$/i.test(b.rel))-Number(/\\.(jsx|tsx|vue|svelte|astro|html?)$/i.test(a.rel)))||(b.mtime-a.mtime));let budget=20000;const snaps=[];for(const f of feFiles.slice(0,8)){if(budget<=0)break;const cap=Math.min(16000,budget);let slice=f.text;if(f.text.length>cap){const h=Math.floor(cap*0.6);const t=Math.max(600,cap-h);slice=f.text.slice(0,h)+nl+'... [SNAPSHOT_MIDDLE_OMITTED: '+(f.text.length-h-t)+' chars omitted; full file is '+f.size+'B] ...'+nl+f.text.slice(f.text.length-t);}budget-=slice.length;snaps.push('=== FILE: '+f.rel+' ('+f.size+'B) ==='+nl+slice);}console.log(probeOut+nl+nl+'[FRONTEND_SOURCE_SNAPSHOT]'+nl+snaps.join(nl+nl));\""
+    target:
+      kind: "variable"
+      key: "visual_probe_and_code"
+
+  - id: "visual_art_director_gate"
+    name: "原生多模态艺术总监门禁 (peer-reasoner + 实测 PNG 截图直读) 执行视觉审美与微碰撞终审"
+    stage: "turn-stopping"
+    enabled: true
+    condition: "{{sys.is_frontend_task}} == true && {{aesthetic_engine.visual_probe_and_code}} not_contains [NO_HTML_ENTRY_FOUND]"
+    executionMode: "parallel"
+    cotHijackPhase: "turn-stop-visual-art-director"
+    breakpoint: false
+    type: "aux_model"
+    attachScreenshotsFromVar: "aesthetic_engine.visual_probe_and_code"
+    model:
+      modelId: "{{visual_gate_model_id}}"
+      reasoningEffort: "high"
+      maxTokens: 16000
+    systemPrompt: |
+      [VISUAL_ART_DIRECTOR_TURN_STOP_GATE_SPEC]
+      本终审门禁同时接收三路真凭实据：
+      1) 随消息直接附带的真实无头 Chrome 高清渲染截图 (`[RENDERED_SCREENSHOT #1..N]`：含 1440x900 桌面首屏、长卷中段或点击交互后画面、390x844 移动端画面)；
+      2) 无头浏览器客观 DOM 几何/微碰撞/Canvas重影/对比度/像素熵/猴子点击实测遥测 `[HEADLESS_BROWSER_VISUAL_PROBE]`；
+      3) 当前前端源码快照 `[FRONTEND_SOURCE_SNAPSHOT]`。
+      禁止任何寒暄或角色扮演前缀，内部思考保持敏锐聚焦，最终输出必须且只能是一个 `<visual_gate_audit>` 块。
+
+      请直接用视觉审视每一张渲染截图，并结合遥测数据执行严格终审（决定 `VISUAL_VERDICT: PASS` 或 `VISUAL_VERDICT: REJECT`）：
+      1. **客观渲染、微重叠重影、可读性与工作区硬伤一票否决（必须判 `VISUAL_VERDICT: REJECT`）**：
+         - `[HEADLESS_BROWSER_VISUAL_PROBE]` 为 `status="DEFECTS_DETECTED"`（含 JS 异常、资源 404、`<canvas>` 空白/纯色、兄弟或绝对定位角标/旋转侧标物理重叠、Canvas 与无底衬 DOM 文本重影打架、文字被 `overflow:hidden` 截断、横向溢出、WCAG 对比度不足、点击交互无状态响应，或工作区残留了临时调试文件）；
+         - 或者在渲染截图中肉眼可见角落编号/竖排侧标压线重叠、示波/流场小窗内文字与图形糊成一片、画布黑屏空洞、排版错位破版。
+      2. **真实视觉审美平庸、空间母体错位或跨轮风格撕裂否决（截图中确凿可见时判 `VISUAL_VERDICT: REJECT`）**：
+         - **同质化后台病（Dashboard-ification）**：将本应具备实体触感的工业硬件仪器或本应从容舒展的人文典籍专刊生硬套进了平庸的「网页顶栏 + 左中右三栏 Bento 信息卡片管理台」模板；
+         - **廉价塑料感与跨轮漂移**：呈现刺眼蓝紫霓虹渐变（`#6366f1/#a855f7`）、容器拥挤贴边缺乏呼吸感，或在多轮迭代中破坏了上一轮已建成的配色/排版一致性与核心功能。
+      3. **高水准视觉作品果断放行（判 `VISUAL_VERDICT: PASS`）**：
+         - 当无头浏览器遥测零硬伤，且直接观察渲染截图确认：空间构图忠于锁定流派母体、角落与画布标注干净锐利零重影、物理肌理/图形绘制饱满细腻、移动端整洁可用时，必须果断输出 `VISUAL_VERDICT: PASS` 与 `VISUAL_FIX_DIRECTIVES: NONE`，绝不为吹毛求疵的小事无故拖延回合！
+
+      严格遵守以下输出结构：
+      <visual_gate_audit>
+      - VISUAL_VERDICT: PASS 或 REJECT
+      - VISUAL_FIX_DIRECTIVES: NONE（若为 REJECT，必须结合截图中肉眼观察到的具体视觉问题与探针几何数据，分条给出精确到版式结构、CSS 选择器、表面质感或交互逻辑的外科手术式重塑/修复处方）
+      </visual_gate_audit>
+    branches:
+      - outputKey: "visual_gate_verdict"
+        attachScreenshotsFromVar: "aesthetic_engine.visual_probe_and_code"
+        promptTemplate: |
+          [USER_TASK (Turn #{{sys.turn_index}} | Locked Archetype={{session.archetype}})]
+          {{sys.user_input}}
+
+          [HOLISTIC_ART_DIRECTION_NORTH_STAR]
+          {{session.aesthetic_vision}}
+
+          [BROWSER_RENDER_TELEMETRY_AND_CODE]
+          {{aesthetic_engine.visual_probe_and_code}}
+
+          请直接结合上方附带的真实渲染 PNG 截图与浏览器实测数据，严格按 [VISUAL_ART_DIRECTOR_TURN_STOP_GATE_SPEC] 输出 `<visual_gate_audit>`：
+    outputFormat:
+      kind: "text"
+
+  - id: "emit_visual_turn_stop_feedback"
+    name: "汇总真实浏览器硬伤与多模态艺术总监看图处方生成放行或精准打回指令"
+    stage: "turn-stopping"
+    enabled: true
+    condition: "{{sys.is_frontend_task}} == true && {{aesthetic_engine.visual_probe_and_code}} not_contains [NO_HTML_ENTRY_FOUND]"
+    cotHijackPhase: "turn-stop-visual-feedback"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "script"
+      command: "node -e \"const nl=String.fromCharCode(10),dq=String.fromCharCode(34);const vars=JSON.parse(process.env.LOOM_VARS_JSON||'{}');const probeRaw=vars['aesthetic_engine.visual_probe_and_code']||'';const gateRaw=vars['aesthetic_engine.visual_gate_verdict']||'';const imgCount=vars['aesthetic_engine.visual_gate_verdict_images']||'0';const probeSection=(probeRaw.split('[FRONTEND_SOURCE_SNAPSHOT]')[0]||'').split('• [CAPTURED_SCREENSHOTS]:')[0].trim();const hasHardProbeDefects=probeSection.includes('status='+dq+'DEFECTS_DETECTED'+dq);const vMatch=gateRaw.match(/VISUAL_VERDICT:\\s*(PASS|REJECT)/i);const llmVerdict=vMatch?vMatch[1].toUpperCase():(hasHardProbeDefects?'REJECT':'PASS');const dMatch=gateRaw.match(/VISUAL_FIX_DIRECTIVES:\\s*([\\s\\S]*?)(?:<\\/visual_gate_audit>|$)/i);const directives=dMatch?dMatch[1].trim():'';const hasLlmReject=(llmVerdict==='REJECT'&&directives&&directives.toUpperCase()!=='NONE');if(!hasHardProbeDefects&&!hasLlmReject){process.exit(0);}const out=['<peer_verification_gate_failure>','🛑 [MULTIMODAL_VISUAL_GATE_REJECTED (已直读 '+imgCount+' 张真实渲染截图)]: 上方已附带当前页面的真实无头 Chrome 渲染截图，视觉终审与几何实测发现以下具体问题，请在源码中完成精修后再收尾交付：'];if(hasHardProbeDefects){out.push('• [无头浏览器客观渲染/几何实测缺陷 (1440x900 & 390x844)]:'+nl+probeSection.slice(0,1800));}if(hasLlmReject){out.push('• [多模态艺术总监看图诊断与重塑处方]:'+nl+directives);}out.push('请直接对照上方附带的实测渲染截图与上述处方完成精准修复（注意保持交付目录干净，勿遗留临时文件），修复后即可收尾交付。','</peer_verification_gate_failure>');console.log(out.join(nl));\""
+    target:
+      kind: "variable"
+      key: "sys.turn_stop_feedback"

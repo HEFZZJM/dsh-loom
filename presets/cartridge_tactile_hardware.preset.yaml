@@ -1,0 +1,37 @@
+# DSH Loom (提花织机) Specialist Cartridge — 工业器物与声学硬件专科卡带 (v5.0)
+namespace: "cartridge_hardware"
+name: "专科审美卡带 · 实体工业器物与声学硬件面板 (TACTILE_HARDWARE)"
+version: "5.0.0"
+description: "当路由器锁定 session.archetype == TACTILE_HARDWARE 时自动挂载（其余题材 0ms 休眠）：将页面直接塑造成可触摸的博朗/磁带机/模拟合成器实体铝合金或哑光树脂机身面板，杜绝外层套网页 SaaS 导航栏或小窗文字与波形重影。"
+tags: ["specialist-cartridge", "tactile-hardware", "rams-industrial", "audio-instrument"]
+enabled: true
+priority: 26
+variables:
+  cartridge_mode: "tactile-hardware-chassis"
+
+nodes:
+  - id: "weave_hardware_chassis_laws"
+    name: "织入实体工业机身构图、阻尼旋钮刻度与声光同步精工律 (@Depth 0)"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    stepFilter:
+      phases: ["init", "exploring", "editing"]
+    cotHijackPhase: "cartridge-tactile-hardware"
+    condition: "{{session.archetype}} == TACTILE_HARDWARE"
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "template"
+      template: |
+        <specialist_cartridge archetype="TACTILE_HARDWARE" polarity="{{session.surface_polarity}}" turn="{{sys.turn_index}}">
+        [HARDWARE_CHASSIS_CRAFT_LAWS · 工业器物与声学硬件专科工艺准则]
+        1. **器物即视口，拒绝网页后台外壳**：整页直接呈现一台精密实体仪器的顶视或微倾前障板机身（带亚光金属或暖灰工业工程树脂倒角边框、分模块蚀刻分割线、四角内六角紧固铆钉/散热百叶栅），严禁在机身外再套一层通用网页顶栏菜单或 SaaS 统计卡片。
+        2. **物理旋钮、磁带轮与真实动态刻度**：旋钮采用带径向刻度环与指针缺口的精密 SVG/Canvas 构件（支持指针上下拖拽阻尼微调与双击归中）；磁带盘、VU 电平表、示波器或步进音序灯必须在首帧即呈现真实动态几何，且参数铭牌全部启用 `font-variant-numeric: tabular-nums` 等宽对齐。
+        3. **显示屏与铭牌防重影铁律**：任何 OLED 波形小窗或频谱 `<canvas>` 上的状态读数（如波形名、采样率、磁带速度），要么独立排布在显示屏上下专属铭牌栏内，要么赋予 >=0.75 不透明度的实体遮罩底衬，严禁无底衬细小文字直接裸叠在高频波形笔画之上造成重影！字号下限 >= 10px，确保高分屏一眼可读。
+        4. **Web Audio 手势安全唤醒**：音频振荡器、磁带嘶声滤波或机械按键咔哒声须封装在用户首次点击/拨动回调中 `AudioContext.resume()` 安全激活，同时保持视觉电平表与状态灯即时联动。
+        </specialist_cartridge>
+    target:
+      kind: "prompt_context"
+      key: "specialist_cartridge_laws"
+      order: 26

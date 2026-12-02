@@ -1,0 +1,55 @@
+# DSH Loom (提花织机) Preset File — 结构化槽位与交互卡片渲染
+namespace: "ui_port"
+name: "结构化槽位与交互卡片渲染"
+version: "1.1.0"
+description: "在首步注入 <ui-widget> 槽位协议；当主模型回复中包含槽位标签时，由后置辅助模型编译为交互式 HTML 控件并原地替换。"
+tags: ["generative-ui", "post-response", "slot-stitching"]
+enabled: true
+priority: 30
+variables:
+  widget_theme: "dark-compact"
+
+nodes:
+  - id: "inject_widget_protocol"
+    name: "注入轻量级 <ui-widget> 槽位声明协议"
+    stage: "pre-step"
+    enabled: true
+    runOncePerTurn: true
+    breakpoint: false
+    type: "inject"
+    source:
+      kind: "template"
+      template: |
+        [UI Widget Slot Protocol (theme={{widget_theme}})]
+        当回复涉及参数调节或指标预览时，可插入 `<ui-widget id="唯一ID" spec="组件功能描述" />` 占位符，后置流水线将自动将其编译为交互控件。
+    target:
+      kind: "prompt_context"
+      key: "ui_widget_protocol"
+      order: 30
+  - id: "compile_widgets_via_aux"
+    name: "辅助模型将 <ui-widget> 槽位编译为交互组件规则"
+    stage: "post-response"
+    enabled: true
+    condition: "{{sys.last_response}} contains '<ui-widget'"
+    breakpoint: false
+    type: "aux_model"
+    model:
+      modelId: "deepseek-chat"
+      temperature: 0.2
+    branches:
+      - outputKey: "compiled_widget_rules"
+        promptTemplate: |
+          扫描以下主模型回复中的 `<ui-widget ... />` 标签，生成对应的 HTML 替换规则数组：
+          {{sys.last_response}}
+    outputFormat:
+      kind: "replace_rules"
+  - id: "stitch_widgets_into_response"
+    name: "批量将编译好的组件原地缝合进回复文本"
+    stage: "post-response"
+    enabled: true
+    condition: "{{sys.last_response}} contains '<ui-widget'"
+    breakpoint: false
+    type: "batch_replace"
+    scope: "assistant_output"
+    rules: []
+    dynamicRulesFromVar: "compiled_widget_rules"

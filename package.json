@@ -1,0 +1,57 @@
+{
+  "name": "dsh-loom",
+  "version": "6.1.0",
+  "description": "DSH Loom (提花织机) v6.1 — 静默日常分层、声明式跨轮落盘上下文编织引擎、框架自动水合视觉探针与分级证据契约门禁工作台",
+  "license": "MIT",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "presets",
+    "scripts",
+    "web",
+    "locale",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat"
+      ],
+      "platform": "web"
+    }
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "cordis",
+    "loom",
+    "context-engineering",
+    "agent-flow"
+  ],
+  "scripts": {
+    "build": "node ./scripts/build.mjs",
+    "start": "node ./src/cli.ts",
+    "studio": "node ./src/cli.ts --port 4399",
+    "test": "node ./src/test-pipeline.ts"
+  }
+}
