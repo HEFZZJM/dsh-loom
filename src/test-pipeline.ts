@@ -143,17 +143,13 @@ async function runTests() {
     'Vault expand with grep should recover the lossless raw log lines around the match'
   );
 
-  // Check 4: ui_port compiled <ui-widget /> in post-response into interactive HTML
+  // Check 4: ui_port injects universal Route-A ```loom-widget protocol with 0ms pre-step cost
   assert.ok(
-    summary.initialAssistantResponse.includes('<ui-widget'),
-    'Initial main response should contain raw <ui-widget /> tag'
+    summary.finalSystemPrompt.includes('<loom_widget_protocol>') &&
+      summary.finalSystemPrompt.includes('```loom-widget'),
+    'ui_port must weave universal ```loom-widget Route-A inline widget protocol into prompt context'
   );
-  assert.ok(
-    summary.finalAssistantResponse.includes('class="loom-rendered-widget"') &&
-      !summary.finalAssistantResponse.includes('<ui-widget id="loom_tuner_01"'),
-    'Post-response BatchReplace should replace <ui-widget /> with compiled interactive HTML widget'
-  );
-  console.log('   ✅ v3.0 0ms Pre-step localization, Reversible Vault, Silent-Pass Turn-Stopping Gate, and Post-response UI port verified.');
+  console.log('   ✅ v3.0 0ms Pre-step localization, Reversible Vault, Silent-Pass Turn-Stopping Gate, and Route-A loom-widget protocol verified.');
 
   console.log('🧪 [3/4] Testing Human-in-the-Loop Breakpoint Suspension & Live Variable Override...');
   const bpPresets = JSON.parse(JSON.stringify(presets));
@@ -550,7 +546,9 @@ async function runTests() {
     uiConversation: {
       events: {
         register: (def: any) => {
-          registeredDef = def;
+          if (def?.kind === 'loom-process') {
+            registeredDef = def;
+          }
         },
       },
     },
@@ -2636,7 +2634,120 @@ srv.listen(port, '127.0.0.1', () => {
   }
   console.log('   ✅ v6.1 Silent-by-Default Daily Mode (Casual Chat Bypass, Zero-Write = Zero-Gate, Micro-Edit Fast-Path & Cross-Turn Folding) verified!');
 
-  console.log('\n🎉 All DSH Loom v6.1 · Silent-by-Default & Framework-Aware Multimodal Harness (提花织机) professional tests passed!');
+  console.log('\n15. Testing Universal Inline Widget Substrate (```loom-widget / loom/widget -> Sandboxed Client Renderer)...');
+  {
+    const clientCode = fs.readFileSync(path.resolve(__dirname, '../lib/client.js'), 'utf8');
+    assert.ok(
+      clientCode.includes('loomWidgetDefinition') &&
+        clientCode.includes('LoomWidgetNodeView') &&
+        clientCode.includes('sandbox: "allow-scripts"') &&
+        !clientCode.includes('allow-same-origin'),
+      'Compiled lib/client.js must register universal loom-widget renderer with strict allow-scripts sandbox (no allow-same-origin)'
+    );
+
+    // Load client module in a lightweight mock React/DSH host to test parser, srcdoc, & conversation node builder
+    const capturedDefs: any[] = [];
+    const capturedSlots: any[] = [];
+    const mockReact = {
+      useState: (init: any) => [init, () => {}],
+      useEffect: () => {},
+      useMemo: (fn: any) => fn(),
+      useRef: (init: any) => ({ current: init }),
+    };
+    const mockJsx = (type: any, props: any) => ({ type, props });
+    const mockRequire = (id: string) => {
+      if (id === 'react') return mockReact;
+      if (id === 'react/jsx-runtime') return { jsx: mockJsx, jsxs: mockJsx, Fragment: 'Fragment' };
+      return {};
+    };
+    const origGlobalDoc = (globalThis as any).document;
+    const origGlobalWin = (globalThis as any).window;
+    let clientPlugin: any = null;
+    (globalThis as any).document = {
+      getElementById: () => ({}),
+      createElement: () => ({ textContent: '', remove() {} }),
+      head: { appendChild() {} },
+      documentElement: { className: 'dark', getAttribute: () => 'dark' },
+    };
+    (globalThis as any).window = {
+      addEventListener() {},
+      removeEventListener() {},
+      matchMedia: () => ({ matches: true }),
+      __ModuleLoader__: {
+        load: ({ factory }: any) => {
+          const mod: any = { exports: {} };
+          clientPlugin = factory(mockRequire, mod, mod.exports);
+        },
+      },
+    };
+    try {
+      new Function(clientCode)();
+      assert.ok(clientPlugin, 'lib/client.js must register via __ModuleLoader__');
+      clientPlugin.apply({
+        uiConversation: { events: { register: (d: any) => capturedDefs.push(d) } },
+        slots: {
+          inject: (_name: string, cb: () => void) => cb(),
+          register: (meta: any, comp: any) => capturedSlots.push({ meta, comp }),
+        },
+        effect() {},
+      });
+
+      assert.ok(
+        capturedDefs.some((d) => d.kind === 'loom-widget' && d.target === 'chat'),
+        'apply() must register loom-widget conversation event definition with kind & target'
+      );
+      assert.ok(
+        capturedSlots.some((s) => s.meta?.name === 'conversation.chat.node' && s.meta?.key === 'loom-widget'),
+        'apply() must register LoomWidgetNodeView into conversation.chat.node slot'
+      );
+
+      // Test parser on fenced ```loom-widget block
+      const sampleReply = [
+        '这是一个复利计算器演示：',
+        '```loom-widget title="复利计算器" height="320"',
+        '<div id="calc"><input id="rate" type="range" value="8" /><span id="out">8%</span></div>',
+        '```',
+      ].join('\n');
+      const parsedWidgets = clientPlugin.parseLoomWidgetsFromText(sampleReply);
+      assert.equal(parsedWidgets.length, 1);
+      assert.equal(parsedWidgets[0].title, '复利计算器');
+      assert.equal(parsedWidgets[0].height, 320);
+      assert.ok(parsedWidgets[0].html.includes('id="calc"'));
+
+      // Test srcdoc builder (fragment wrapping + theme vars + ResizeObserver postMessage bridge)
+      const srcdoc = clientPlugin.buildWidgetSrcdoc(parsedWidgets[0], 'w-test-1', true);
+      assert.ok(srcdoc.includes('--loom-bg:#141518'), 'Dark theme CSS vars must be injected into srcdoc');
+      assert.ok(srcdoc.includes('loom-widget-resize'), 'ResizeObserver auto-height bridge must be injected');
+      assert.ok(srcdoc.includes('id="calc"'), 'Widget HTML body must be preserved intact');
+
+      // Test conversation definition builds visible node on widget reply & null/hidden on plain chat
+      const wDef = capturedDefs.find((d) => d.kind === 'loom-widget');
+      const startEv = { seq: 10, type: 'turn/start', data: { turn: 1 } };
+      let wState = wDef.start({}, { event: startEv });
+      const plainEv = { seq: 11, type: 'assistant/message', data: { turn: 1, message: { content: [{ type: 'text', text: '普通文字回复，没有卡片' }] } } };
+      wState = wDef.update({ state: wState }, { event: plainEv });
+      const plainNode = wDef.buildViewNode({ key: 'k1', id: '1', state: wState, current: new Map(), matches: [] });
+      assert.equal(plainNode, null, 'Plain chat reply without loom-widget must produce zero chat nodes');
+
+      const widgetEv = { seq: 12, type: 'assistant/message', data: { turn: 1, message: { content: [{ type: 'text', text: sampleReply }] } } };
+      wState = wDef.update({ state: wState }, { event: widgetEv });
+      const widgetNode = wDef.buildViewNode({ key: 'k1', id: '1', state: wState, current: new Map(), matches: [] });
+      assert.equal(widgetNode.kind, 'loom-widget');
+      assert.equal(widgetNode.visibility, 'visible');
+      assert.equal(widgetNode.data.widgets.length, 1);
+
+      // Also test programmatic custom `loom/widget` event from any future Loom preset
+      const customEv = { seq: 13, type: 'loom/widget', data: { turn: 1, title: '性能瀑布图', html: '<div>Waterfall</div>' } };
+      wState = wDef.update({ state: wState }, { event: customEv });
+      assert.equal(wState.widgets.length, 2, 'Custom loom/widget session events must also render seamlessly');
+    } finally {
+      (globalThis as any).document = origGlobalDoc;
+      (globalThis as any).window = origGlobalWin;
+    }
+  }
+  console.log('   ✅ Universal ```loom-widget / loom/widget Sandboxed Client Renderer (strict allow-scripts, theme sync, auto-height) verified!');
+
+  console.log('\n🎉 All DSH Loom v6.1 · Silent-by-Default & Universal Widget Harness (提花织机) professional tests passed!');
 }
 
 runTests().catch((err) => {

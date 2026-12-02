@@ -1,4 +1,4 @@
-# DSH Loom (提花织机) Preset File — 零干扰两级可逆日志脱水与物理时钟熔断
+# DSH Loom (提花织机) Preset File — 日志脱水与折叠
 namespace: "log_distiller"
 name: "日志脱水与折叠"
 version: "6.1.0"
@@ -36,7 +36,7 @@ nodes:
         matchType: "regex"
         search: "(\\s+at\\s+[^\\n]*node_modules[^\\n]*\\n)+"
         flags: "g"
-        replaceWith: "    ... [已折叠 node_modules 内部框架调用栈]\n"
+        replaceWith: "... [已折叠 node_modules 内部框架调用栈]"
   - id: "distill_long_tool_log"
     name: "当工具报错输出超长时，调用两级脱水引擎提取报错文件:行号与根因"
     stage: "post-tool"
@@ -90,7 +90,7 @@ nodes:
         search: "*"
         replaceWith: |
           {{sys.last_tool_output}}
-
+          
           <stagnation_circuit_breaker error_streak="{{sys.consecutive_error_steps}}">
           ⚠️ [STAGNATION_ALERT]: 已连续 {{sys.consecutive_error_steps}} 步执行报错。请停止沿同一失败路径微调猜测，先在 `/tmp` 中构造最小隔离探针核实输入格式、依赖环境或核心状态假设后再实施修复。
           </stagnation_circuit_breaker>
@@ -110,7 +110,7 @@ nodes:
         search: "*"
         replaceWith: |
           {{sys.last_tool_output}}
-
+          
           <wallclock_budget_alert elapsed="{{sys.elapsed_sec}}s" budget="{{sys.budget_sec}}s">
           ⏰ [WALL_CLOCK_BUDGET_ALERT]: 当前回合已运行 {{sys.elapsed_sec}} 秒（时间预算剩余不足 25%）。请立即停止外围探索或次要调优，优先将当前最优可用代码/结果落盘至需求指定路径，清理工作区非需求临时文件，完成最小冒烟验证后直接收尾交付。
           </wallclock_budget_alert>
@@ -130,7 +130,7 @@ nodes:
         search: "*"
         replaceWith: |
           {{sys.last_tool_output}}
-
+          
           <exploration_convergence_anchor step="{{sys.step_index}}" reads="{{sys.read_count}}">
           🧭 [EXPLORATION_CONVERGENCE_ANCHOR]: 已连续阅读检索 {{sys.read_count}} 次而尚未落盘修改。当前上下文定位信息已充分，请收敛阅读范围，直接基于已定位代码实施最小闭环修改并运行验证。
           </exploration_convergence_anchor>

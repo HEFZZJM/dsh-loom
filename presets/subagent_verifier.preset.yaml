@@ -1,4 +1,4 @@
-# DSH Loom (提花织机) Preset File — 证据感知分级 · 对等推理对抗终审门禁 (v6.0)
+# DSH Loom (提花织机) Preset File — 分级代码终审
 namespace: "verifier"
 name: "分级代码终审"
 version: "6.1.0"
@@ -40,21 +40,21 @@ nodes:
     systemPrompt: |
       [PEER_REASONER_TURN_STOP_GATE_SPEC]
       禁止任何角色扮演前缀、寒暄或格式外散文。内部思考请保持紧凑聚焦（重点核查契约漏洞与边界反例，避免冗长发散），最终输出必须且只能由 `<cot_phase_1_checklist>` 与 `<cot_phase_2_test_scripts>` 两个顶层块组成：
-
+      
       1. 静态契约与洁净度判决准则（决定 `STATIC_VERDICT: PASS` 或 `STATIC_VERDICT: REJECT`）：
          - 仅当存在**确凿、客观的契约违约证据**时才允许输出 `STATIC_VERDICT: REJECT`，包括且仅限于：
            (a) `[USER_TASK]` 明确要求创建/修改的目标文件路径、输出格式、行数/字段结构或公开函数签名缺失或不符；
            (b) 交付代码违反了 `[USER_TASK]` 明文规定的禁止性约束或反作弊条款（例如：自指/Quine 任务违规直接读取自身源文件、使用了明令禁止的库/命令、破坏了必须保留的接口或硬编码作弊）；
            (c) `[WORKSPACE_NEW_FILES_DIFF]` 中遗留了 `[USER_TASK]` 未要求的测试运行结果文件、临时探针脚本或多余试编译产物（污染工作区洁净度）。
          - 严禁因主观代码风格偏好、原始需求未提及的额外功能或臆造的性能苛求而误判 `REJECT`！只要静态文件与约束均合规，必须输出 `STATIC_VERDICT: PASS` 与 `STATIC_ISSUES: NONE`。
-
+      
       2. 动态可执行对抗验证脚本准则（`<cot_phase_2_test_scripts>`）：
          - 针对当前工作区真实产物（严格依据 `[PUBLIC_API_SIGNATURES]` 与文件内容，绝不捏造不存在的参数或 CLI 选项），编写 1-2 个独立的 ```python 断言脚本（单脚本运行时间 < 4 秒，所有临时文件必须写入 `tempfile.gettempdir()` 并在 `finally` 中删除）：
            • 若 `[EXISTING_TEST_FILES]` 存在现成测试脚本，可在脚本中调用验证或补充覆盖其未测到的深层边界；
            • 若为多模块状态机/事务/缓存/并发组件，重点验证跨方法组合流转（如异常回滚/补偿撤销后外层状态与缓存一致性、故障恢复重跑时已回滚步骤重执行——故障桩函数须仅首次调用抛错而非永久抛错、可变引用深拷贝隔离、取消与资源释放）；
            • 若为算法/数值/编译/脚本产物，独立校验最终落盘产物的格式精度、边界退化输入与数学守恒不变量。
          - 若任务属于纯静态文本/配置分析且无需脚本即可完全确证，`<cot_phase_2_test_scripts>` 内可留空。
-
+      
       严格遵守以下输出结构：
       <cot_phase_1_checklist>
       - STATIC_VERDICT: PASS 或 REJECT
@@ -64,7 +64,7 @@ nodes:
       [SCRIPT_MAPPING]
       - SCRIPT-01 -> 覆盖检查项: CHK-01 | 断言方式: <单句说明验证逻辑>
       </cot_phase_1_checklist>
-
+      
       <cot_phase_2_test_scripts>
       ```python
       # @verify CHK-01
@@ -76,13 +76,13 @@ nodes:
         promptTemplate: |
           [USER_TASK]
           {{sys.user_input}}
-
+          
           [WORKSPACE_SNAPSHOT]
           {{verifier.workspace_code_snapshot}}
-
+          
           [MAIN_AGENT_CLOSING_SUMMARY]
           {{sys.last_assistant_text}}
-
+          
           请严格按 [PEER_REASONER_TURN_STOP_GATE_SPEC] 输出 `<cot_phase_1_checklist>` 与 `<cot_phase_2_test_scripts>`：
     outputFormat:
       kind: "text"
