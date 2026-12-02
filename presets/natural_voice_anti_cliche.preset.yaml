@@ -1,8 +1,8 @@
 # DSH Loom (提花织机) Preset File — 去八股文与积极日常沟通重塑器
 namespace: "natural_voice"
-name: "去八股文与积极日常沟通重塑器"
+name: "回复语气约束"
 version: "1.0.0"
-description: "重塑主模型收尾与沟通语感：注入积极、自然的日常协作语气规范，禁止自嗨式汇报排障过程，并在后置阶段自动清洗“我认了”、“不是…而是…”及机械八股文标题。"
+description: "保持简洁直接的协作语气，自动清理模板化八股表达。"
 tags: ["natural-voice", "anti-cliche", "post-response", "communication-ux", "kv-cache-safe"]
 enabled: true
 priority: 35

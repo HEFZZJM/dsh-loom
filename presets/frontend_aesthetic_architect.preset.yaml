@@ -1,8 +1,8 @@
 # DSH Loom (提花织机) Preset File — 跨轮持久化审美记忆 + 框架水合与 Metal GPU 原生多模态视觉引擎 (v6.0)
 namespace: "aesthetic_engine"
-name: "跨轮记忆与原生多模态反AI味审美闭环织机"
-version: "6.0.0"
-description: "v6.0 全栈真视觉创作引擎：1) 磁盘持久化 session.* 黑板跨重启 0ms 复用，并支持显式换风格转向检测 (Pivot Unlock)；2) 编辑期毫秒级静态设计变量与语法快检；3) 回合收尾自动适配静态 HTML 与现代前端框架 (Vite/React/Vue/Next/Astro 自动拉起本地 DevServer 水合)，启用 macOS Metal GPU 加速截取 1440x900 与洁净态 390x844 高清 PNG 直喂 peer-reasoner 看图终审。"
+name: "无头浏览器视觉门禁"
+version: "6.1.0"
+description: "前端任务收尾时自动适配静态页或 Vite/React/Next 本地服务，截取桌面与移动端高清图进行客观几何与视觉复核。"
 tags: ["frontend-aesthetics", "session-persistence", "pivot-aware", "framework-devserver", "metal-gpu-cdp", "native-multimodal-vision"]
 enabled: true
 priority: 25

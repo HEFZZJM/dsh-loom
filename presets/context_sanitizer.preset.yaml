@@ -1,8 +1,8 @@
 # DSH Loom (提花织机) Preset File — 零延迟确定性代码预定位与输入脱敏
 namespace: "ctx_guard"
-name: "零延迟确定性代码预定位与输入脱敏"
-version: "5.0.0"
-description: "每轮首步以零 LLM 延迟执行本地多语言目录树、符号骨架与既有项目基因 (Brownfield DNA) 确定性扫描，建立初始工作区文件基线快照 (.loom_init_ws)，同时原位脱敏用户输入中的敏感密钥，不对主模型施加任何弱模型策略偏置。"
+name: "代码定位与凭据脱敏"
+version: "6.1.0"
+description: "首步扫描工作区文件与符号索引，自动脱敏用户输入中的密钥与 Token。"
 tags: ["code-localization", "zero-interference", "security", "cache-safe"]
 enabled: true
 priority: 10

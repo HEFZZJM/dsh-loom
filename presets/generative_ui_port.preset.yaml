@@ -1,8 +1,8 @@
 # DSH Loom (提花织机) Preset File — 结构化槽位与交互卡片渲染
 namespace: "ui_port"
-name: "结构化槽位与交互卡片渲染"
+name: "交互卡片槽位"
 version: "1.1.0"
-description: "在首步注入 <ui-widget> 槽位协议；当主模型回复中包含槽位标签时，由后置辅助模型编译为交互式 HTML 控件并原地替换。"
+description: "将回复中的 <ui-widget> 槽位渲染为可交互 HTML 卡片。"
 tags: ["generative-ui", "post-response", "slot-stitching"]
 enabled: true
 priority: 30

@@ -1,8 +1,8 @@
 # DSH Loom (提花织机) Preset File — 证据感知分级 · 对等推理对抗终审门禁 (v6.0)
 namespace: "verifier"
-name: "证据感知分级对等推理终审门禁"
-version: "6.0.0"
-description: "v6.0 双层证据感知门禁：Tier-0 证据秒放（当本轮最后一次编辑后已实跑通过测试套件、零敏感高危面触碰且工作区洁净时 0ms 零 Token 直接放行）；Tier-1 深度对抗终审（当存在未验证编辑、零测试执行、残留临时文件或触碰鉴权/加密/账本/反作弊高危契约时，自动唤醒 reasoningEffort: high 独立生成沙盒对抗脚本严审）。"
+name: "分级代码终审"
+version: "6.1.0"
+description: "单测全绿且非高危改动直接放行；存在未验证修改或触碰鉴权/资金等高危面时，唤醒独立模型做对抗复核。"
 tags: ["turn-stopping", "evidence-aware-tier0", "risk-gated", "peer-reasoner", "zero-overhead-pass"]
 enabled: true
 priority: 15

@@ -1,8 +1,8 @@
 # DSH Loom (提花织机) Preset File — 零干扰两级可逆日志脱水与物理时钟熔断
 namespace: "log_distiller"
-name: "零干扰两级可逆日志脱水与物理时钟熔断"
-version: "5.0.0"
-description: "零干扰可逆日志脱水、探索空转微锚定与物理时钟熔断：保留主模型 100% 原生强化学习推理自由度；在冗长报错栈出现时执行可逆两级脱水，并在长程纯探索空转、连续 4 步崩溃或物理时钟预算剩余不足 25% 时织入 @Depth 0 极简客观收敛提醒。"
+name: "日志脱水与折叠"
+version: "6.1.0"
+description: "对冗长报错与终端输出执行可逆压缩，并在探索空转或连续报错时给出简洁收敛提示。"
 tags: ["log-distillation", "zero-interference", "wallclock-budget", "post-tool", "kv-cache-safe"]
 enabled: true
 priority: 20

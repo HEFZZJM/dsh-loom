@@ -22,23 +22,18 @@ async function runTests() {
   console.log('🧪 [1/4] Testing Preset Store & Bidirectional YAML <-> JSON Codec...');
   const store = new PresetStore(presetsDir);
   const items = store.listAll();
-  assert.equal(items.length, 11, 'Should load all 11 professional v5.0 presets & specialist cartridges');
+  assert.equal(items.length, 6, 'Should load all 6 active presets (5 visual cartridges archived in presets/archive/)');
   assert.deepEqual(
     items.map((i) => i.preset.namespace),
     [
       'ctx_guard',
-      'router',
       'verifier',
       'log_distiller',
       'aesthetic_engine',
-      'cartridge_hardware',
-      'cartridge_editorial',
-      'cartridge_spatial',
-      'cartridge_dispatch',
       'ui_port',
       'natural_voice',
     ],
-    'Presets should be sorted by ascending priority (10, 12, 15, 20, 25, 26..29, 30, 35)'
+    'Presets should be sorted by ascending priority (10, 15, 20, 25, 30, 35)'
   );
 
   for (const item of items) {
@@ -1916,29 +1911,14 @@ nodes:
         turnIndex: 1,
         sessionStore: sharedSessionStore,
       });
-      assert.equal(
-        sharedSessionStore.archetype,
-        'TACTILE_HARDWARE',
-        'Cartridge router must classify tape loop hardware prompt as TACTILE_HARDWARE and persist to sessionStore'
-      );
       assert.ok(
         sharedSessionStore.aesthetic_vision && sharedSessionStore.aesthetic_vision.length > 20,
         'Turn 1 must persist aesthetic_vision into sessionStore'
       );
-      assert.ok(
-        turn1.finalSystemPrompt.includes('<specialist_cartridge archetype="TACTILE_HARDWARE"'),
-        'Turn 1 must weave TACTILE_HARDWARE specialist cartridge laws'
-      );
-      const edTrace = turn1.traces.find((t) => t.presetNamespace === 'cartridge_editorial');
-      assert.equal(
-        edTrace?.status,
-        'skipped_condition',
-        'Dormant specialist cartridges must remain 0ms skipped_condition'
-      );
       const turn1PreAux = turn1.traces.filter(
         (t) => t.stage === 'pre-step' && t.nodeType === 'aux_model' && t.status === 'executed'
       );
-      assert.equal(turn1PreAux.length, 2, 'Turn 1 frontend task runs router + art direction AuxModels');
+      assert.equal(turn1PreAux.length, 1, 'Turn 1 frontend task runs art direction AuxModel without archived cartridge router');
 
       // Turn 2: Follow-up iterative prompt (short, without explicit .html keyword!) -> 0ms reuse!
       const turn2 = await v5Engine.runFullTurnSimulation(v5Presets, {
@@ -1959,9 +1939,8 @@ nodes:
       );
       assert.ok(
         turn2.finalSystemPrompt.includes('Turn #2') &&
-          turn2.finalSystemPrompt.includes('<specialist_cartridge archetype="TACTILE_HARDWARE"') &&
           turn2.finalSystemPrompt.includes(sharedSessionStore.aesthetic_vision.slice(0, 30)),
-        'Turn 2+ must still weave the locked session.aesthetic_vision & specialist cartridge at 0ms!'
+        'Turn 2+ must still weave the locked session.aesthetic_vision at 0ms!'
       );
     } finally {
       fs.rmSync(simWs, { recursive: true, force: true });
@@ -2023,7 +2002,7 @@ nodes:
       const addr: any = srv.address();
       const base = `http://127.0.0.1:${addr.port}`;
       const profRes = await fetch(`${base}/api/profiles`).then((r) => r.json());
-      assert.equal(profRes.profiles.length, 4, 'Studio /api/profiles must expose 4 Cartridge Profiles');
+      assert.equal(profRes.profiles.length, 3, 'Studio /api/profiles must expose 3 clean working modes');
       const gateRes = await fetch(`${base}/api/gate-runs`).then((r) => r.json());
       assert.equal(gateRes.gateRuns.length, 1, 'Studio /api/gate-runs must archive recorded visual gate runs');
       const shotId = gateRes.gateRuns[0].screenshots[0].id;
@@ -2062,11 +2041,12 @@ nodes:
       'npm pack tarball MUST include scripts/visual-browser-probe.mjs!'
     );
     assert.ok(
-      packedPaths.includes('presets/cartridge_router.preset.yaml') &&
+      packedPaths.includes('presets/context_sanitizer.preset.yaml') &&
+        packedPaths.includes('presets/frontend_aesthetic_architect.preset.yaml') &&
         packedPaths.includes('web/index.html') &&
         packedPaths.includes('lib/index.js') &&
         packedPaths.includes('lib/client.js'),
-      'npm pack tarball MUST include all v5.0 presets, web Studio, and compiled lib bundles!'
+      'npm pack tarball MUST include active presets, web Studio, and compiled lib bundles!'
     );
   }
   console.log('   ✅ v5.0 Session Continuity (0ms Turn 2+ Reuse), Cartridge Router, Brownfield DNA, Studio Gallery & npm pack verified!');
@@ -2257,7 +2237,7 @@ nodes:
         turnIndex: 1,
         sessionStore: t1Store,
       });
-      assert.equal(t1Store.archetype, 'TACTILE_HARDWARE');
+      assert.ok(t1Store.aesthetic_vision && t1Store.aesthetic_vision.length > 20, 'Turn 1 must persist aesthetic_vision');
       const savedOk = hostPlugin.savePersistedSessionBlackboard({
         sessionId: persistSid,
         turnCount: 1,
@@ -2272,7 +2252,7 @@ nodes:
 
       // Turn 2: Simulate cold restart — hydrate from disk on a brand-new TurnBlackboard -> 0ms reuse!
       const loadedRec = hostPlugin.loadPersistedSessionBlackboard(persistSid);
-      assert.ok(loadedRec && loadedRec.sessionStore.archetype === 'TACTILE_HARDWARE', 'Must hydrate TACTILE_HARDWARE from disk');
+      assert.ok(loadedRec && loadedRec.sessionStore.aesthetic_vision && loadedRec.sessionStore.aesthetic_vision.length > 20, 'Must hydrate session.aesthetic_vision from disk');
       const t2Sim = await persistEngine.runFullTurnSimulation(persistPresets, {
         userInput: '再增加一个摇摆度 Swing 旋钮和拍速微调推子',
         workspace: tier0Ws,
@@ -2300,10 +2280,9 @@ nodes:
         'aesthetic_restyle',
         'Explicit restyle prompt on Turn 3 MUST set sys.pivot_kind === aesthetic_restyle'
       );
-      assert.equal(
-        loadedRec!.sessionStore.archetype,
-        'EDITORIAL_PRESS',
-        'Aesthetic restyle pivot MUST unlock TACTILE_HARDWARE and re-route to EDITORIAL_PRESS'
+      assert.ok(
+        loadedRec!.sessionStore.aesthetic_vision && loadedRec!.sessionStore.aesthetic_vision.length > 20,
+        'Aesthetic restyle pivot MUST unlock and re-synthesize aesthetic_vision'
       );
 
       // Turn 4: Cross-Layer Pivot to Backend -> disables frontend visual pipeline cleanly!
