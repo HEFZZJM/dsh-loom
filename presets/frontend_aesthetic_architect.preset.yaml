@@ -13,9 +13,9 @@ variables:
 
 nodes:
   - id: "synthesize_bespoke_art_direction"
-    name: "首轮并行推导领域专属空间母体北极星并锁定至跨轮黑板 (session.aesthetic_vision)"
+    name: "可选：首轮推导视觉简报并锁定至跨轮黑板 (默认关闭，避免干扰 DeepSeek 原生审美)"
     stage: "pre-step"
-    enabled: true
+    enabled: false
     runOncePerTurn: true
     executionMode: "parallel"
     stepFilter:
@@ -60,28 +60,13 @@ nodes:
     source:
       kind: "template"
       template: |
-        <cot_aesthetic_hijack mode="{{cognition_mode}}" turn="{{sys.turn_index}}" archetype="{{session.archetype}}" pivot="{{sys.pivot_kind}}">
-        [HOLISTIC_ART_DIRECTION_NORTH_STAR]
-        {{session.aesthetic_vision}}
-
-        [SESSION_AND_BROWNFIELD_CONTINUITY_LOCK]
-        - 当前会话轮次: Turn #{{sys.turn_index}} | 工作区形态: {{sys.workspace_mode}} | 锁定空间卡带: {{session.archetype}} ({{session.surface_polarity}}) | 转向标记: {{sys.pivot_kind}}
+        <cot_aesthetic_hijack mode="objective-visual-qa" turn="{{sys.turn_index}}" pivot="{{sys.pivot_kind}}">
+        [FRONTEND_QUALITY_AND_CONTINUITY_CONTRACT]
+        - 当前会话轮次: Turn #{{sys.turn_index}} | 工作区形态: {{sys.workspace_mode}} | 转向标记: {{sys.pivot_kind}}
         - 既有工作区基因快照: {{sys.brownfield_dna}}
-        - 若转向标记为 `aesthetic_restyle`（用户显式要求更换视觉风格/重做主题）：请彻底切换至新选定流派（`{{session.archetype}}` / `{{session.surface_polarity}}`）的配色变量、字族体系与空间构图，同时完整保留既有业务逻辑、数据结构与交互功能闭环！
-        - 若无风格转向且当前为多轮迭代 (`Turn > 1`) 或既有项目扩建 (`brownfield`)：严格沿用已有 CSS 自定义属性名、字族栈、表面极性与交互手感增量演进，严禁推倒重换配色风格或破坏既有模块的交互状态闭环。
-
-        [GLOBAL_AESTHETIC_COGNITION_MANDATE · 反同质化与零微瑕交付准则]
-        在构思与实现前端作品时，请在思考链中严格贯彻以下第一性原理准则：
-        1. [GENRE_TRUE_SPATIAL_ARCHETYPE · 忠于题材母体，拒绝万金油后台模板]:
-           严禁套用「居中 Hero + 三个圆角卡片」或千篇一律的「顶栏 + 左中右三栏 Bento 管理台」外壳！硬件器物就做纯粹的实体机身面板与精密机械表盘；典籍策展就做从容呼吸的编辑级杂志长卷；物理实验就做沉浸式全画幅动态画布；精密调度就做高密度专业图表主舞台。
-        2. [TYPOGRAPHIC_TENSION_AND_TACTILE_CRAFT · 字阶戏剧张力与微距物理质感]:
-           建立鲜明的字号与字重反差（展示主标题、叙事正文、tabular-nums 等宽刻度参数层次分明），使用离线即时可用的高质感本地字体栈（勿依赖阻塞渲染的慢速外链字体）。用精细 SVG 刻度、Canvas 微距肌理/动态波形与多层物理阻尼过渡塑造真实触感，拒绝扁平简陋的裸 div 色块。
-        3. [ZERO_MICRO_COLLISION_GEOMETRY · 角标、旋转侧标与画布零重影铁律]:
-           严禁未预留轨道内边距的 `position:absolute` 徽章、印章或 `rotate(90deg)` / `vertical-rl` 侧边标尺刺入相邻标题、编号（如右上角 `01 / 06`）或按钮；严禁将无实体底衬（alpha < 0.7）的细小 DOM 文本裸叠在高频绘制的 `<canvas>` 波形、粒子或坐标轴笔画之上；严禁给多行文本误设固定高度加 `overflow:hidden` 导致截断。
-        4. [READABILITY_AND_CLEAN_DELIVERY · 真实像素可读性与洁净工作区铁律]:
-           严守 WCAG 对比度底线（正文与辅助刻度对比度均须 >= 4.5:1，最小辅助字号 >= 10px，深底忌暗灰字，浅纸底忌过淡字）。保持交付工作区绝对洁净——不要在项目目录中遗留任何临时调试截图（*.png/*.jpg）或临时脚本；回合收尾时系统将自动拉起无头 Chrome 截取真实高清 PNG 并交由原生多模态视觉门禁直接看图终审。
-        5. [ORGANIC_VITALITY_AND_REAL_INTERACTION · 鲜活首帧渲染与真实交互闭环]:
-           所有 Canvas / SVG 在页面加载首帧必须立即绘出饱满细腻的初始画面（适配 `devicePixelRatio` 高分屏），所有旋钮、拨杆、色卡、琴键或参数滑块必须绑定真实的物理演化、Web Audio 音频合成（置于用户手势回调内安全唤醒）或视觉状态流转，杜绝无响应假控件。
+        - 若当前为既有项目扩建 (`brownfield`) 且用户未要求换风格：严格尊重并延续项目现有的配色变量、字族、组件风格与布局骨架，绝不擅自重做整站主题。
+        - 实现代码时注意桌面与窄屏响应式、零横向溢出、文字清晰可读与真实交互绑定；不要在工作区遗留临时调试文件。
+        - **[重要·禁止在 bash 手动拉浏览器截屏]**：严禁在 `bash` 中手动启动 Chrome / Playwright / Puppeteer / `vite preview` 做截屏或 CDP 自检（沙盒内极易超时兜圈）。写完代码确认无语法错误后**直接结束回答**，系统会在回合收尾自动在宿主环境完成真实双视口渲染与交互验收，如有真问题会自动附带截图请你微调。
         </cot_aesthetic_hijack>
     target:
       kind: "prompt_context"
@@ -89,30 +74,30 @@ nodes:
       order: 25
 
   - id: "audit_aesthetic_vitality"
-    name: "前端文件落盘后执行毫秒级静态设计变量、JS语法与交互完备度快检"
+    name: "前端文件落盘后静默快检 HTML 内联 JS 语法错误（零主观催促）"
     stage: "post-tool"
     enabled: true
     stepFilter:
       phases: ["editing"]
-    cotHijackPhase: "phase2-aesthetic-vitality-audit"
-    condition: "{{sys.command_crashed}} == false && ({{sys.is_frontend_task}} == true || {{log_distiller.task_type}} == FRONTEND_UI || {{log_distiller.task_type}} == frontend_ui)"
+    cotHijackPhase: "phase2-frontend-syntax-check"
+    condition: "{{sys.command_crashed}} == false && {{sys.turn_intent}} != micro_edit && ({{sys.is_frontend_task}} == true || {{log_distiller.task_type}} == FRONTEND_UI || {{log_distiller.task_type}} == frontend_ui)"
     breakpoint: false
     type: "inject"
     source:
       kind: "script"
-      command: "node -e \"const fs=require('fs'),path=require('path'),vm=require('vm');const nl=String.fromCharCode(10),hash=String.fromCharCode(35);const cwd=process.env.LOOM_WORKSPACE||process.cwd();const skip=new Set(['node_modules','.git','lib','dist','__pycache__','.pytest_cache','tests']);const feFiles=[];function walk(d,depth=0){if(depth>4||!fs.existsSync(d))return;for(const e of fs.readdirSync(d,{withFileTypes:true})){if(skip.has(e.name))continue;const p=path.join(d,e.name);if(e.isDirectory())walk(p,depth+1);else if(/\\.(html|htm|css|scss|vue|svelte|jsx|tsx)$/i.test(e.name)&&!/(^|_)(test|spec|config)/i.test(e.name)){try{feFiles.push({rel:path.relative(cwd,p).split(path.sep).join('/'),text:fs.readFileSync(p,'utf8')});}catch{}}}}walk(cwd);if(!feFiles.length){console.log('[NO_FRONTEND_FILES]');process.exit(0);}const combined=feFiles.map(f=>f.text).join(nl);const totalLines=combined.split(/\\r?\\n/).length;const customVars=new Set((combined.match(/--[a-zA-Z0-9_-]+\\s*:/g)||[]).map(s=>s.replace(/\\s*:$/,'')));const clicheRe=new RegExp(hash+'(?:007bff|0000ff|ff0000)(?![0-9a-fA-F])','gi');const rawCliches=(combined.match(clicheRe)||[]);const hasLayout=/display\\s*:\\s*(?:grid|flex|inline-flex|inline-grid)/i.test(combined);const hasTypoScale=/font-family\\s*:/i.test(combined)&&(/letter-spacing\\s*:|line-height\\s*:|clamp\\s*\\(/i.test(combined));const hasAffordance=/:hover|:active|:focus-visible|transition\\s*:|animation\\s*:|@keyframes/i.test(combined);const interactiveMatches=(combined.match(/addEventListener|onclick|oninput|onchange|classList|querySelector|createElement|requestAnimationFrame|export\\s+function/g)||[]);const hasInteractiveLogic=interactiveMatches.length>0;const jsSyntaxErrors=[];for(const f of feFiles){if(/\\.html?$/i.test(f.rel)){const scriptRe=/<script([^>]*)>([\\s\\S]*?)<\\/script>/gi;let m;while((m=scriptRe.exec(f.text))!==null){const attrs=m[1]||'';if(/\\btype\\s*=\\s*[^>]*(?:module|importmap|json|template)/i.test(attrs))continue;const code=m[2].trim();if(!code)continue;try{new vm.Script(code,{filename:f.rel});}catch(err){jsSyntaxErrors.push(f.rel+' 内联脚本语法错误: '+String(err.message||err).split(nl)[0]);}}}}const hasCiScript=fs.existsSync(path.join(cwd,'tests/run_ci.py'));const issues=[];if(jsSyntaxErrors.length>0)issues.push(...jsSyntaxErrors.slice(0,2));if(customVars.size<4)issues.push('尚未建立成体系的自定义设计变量调色板 (检测到 '+customVars.size+' 个自定义属性)');if(rawCliches.length>0)issues.push('存在未经调校的浏览器原生刺眼纯色 ('+rawCliches.slice(0,3).join(', ')+')');if(!hasLayout)issues.push('缺少现代空间布局结构 (Grid / Flex)');if(!hasTypoScale)issues.push('排印层级对比不足 (缺少字族定义或字距/行高/流体字号调校)');if(!hasAffordance)issues.push('缺少可感知的微交互状态反馈 (:hover/:active/transition/animation)');if(!hasInteractiveLogic)issues.push('缺少真实的交互状态闭环与 DOM 事件/组件渲染逻辑');if(issues.length===0){console.log('[AESTHETIC_VITALITY_AUDIT: PASS] ('+totalLines+' 行实现 / '+customVars.size+' 个设计变量 / '+interactiveMatches.length+' 处交互绑定)。请在思考链中审视：1) 版式是否真正忠于锁定流派的空间母体而非套壳后台；2) 角标/旋转侧标/Canvas小窗是否零重叠且无临时文件残留。'+(hasCiScript?'若已完成全部修改，请执行 python3 tests/run_ci.py 完成验证后收尾。':'确认构图与交互细节到位后即可收官交付（收尾时将自动运行无头 Chrome 截屏与原生多模态看图终审）。'));}else{console.log('[AESTHETIC_VITALITY_AUDIT: NEEDS_REFINEMENT] 发现以下基础实现待完善项：'+issues.join('；')+'。');}\""
+      command: "node -e \"const fs=require('fs'),path=require('path'),vm=require('vm');const nl=String.fromCharCode(10);const cwd=process.env.LOOM_WORKSPACE||process.cwd();const skip=new Set(['node_modules','.git','lib','dist','__pycache__','.pytest_cache','tests']);const errs=[];function walk(d,depth=0){if(depth>4||!fs.existsSync(d))return;for(const e of fs.readdirSync(d,{withFileTypes:true})){if(skip.has(e.name)||e.name.startsWith('._')||e.name==='.DS_Store')continue;const p=path.join(d,e.name);if(e.isDirectory())walk(p,depth+1);else if(/\\.html?$/i.test(e.name)&&!/(^|_)(test|spec|config)/i.test(e.name)){try{const txt=fs.readFileSync(p,'utf8');const rel=path.relative(cwd,p).split(path.sep).join('/');const scriptRe=/<script([^>]*)>([\\s\\S]*?)<\\/script>/gi;let m;while((m=scriptRe.exec(txt))!==null){const attrs=m[1]||'';if(/\\btype\\s*=\\s*[^>]*(?:module|importmap|json|template)/i.test(attrs))continue;const code=m[2].trim();if(!code)continue;try{new vm.Script(code,{filename:rel});}catch(err){errs.push(rel+' 内联脚本语法错误: '+String(err.message||err).split(nl)[0]);}}}catch{}}}}walk(cwd);if(errs.length>0){console.log('[FRONTEND_SYNTAX_ERROR] '+errs.slice(0,2).join('；'));}\""
     target:
       kind: "variable"
       key: "vitality_audit_report"
 
   - id: "append_aesthetic_polish_check"
-    name: "将轻量全局审美自省提示织入工具回调尾部 (@Depth 0)"
+    name: "仅在检测到明确语法错误时提示修复（正常编辑保持静默）"
     stage: "post-tool"
     enabled: true
     stepFilter:
       phases: ["editing"]
-    cotHijackPhase: "phase2-aesthetic-refinement"
-    condition: "{{sys.command_crashed}} == false && {{sys.verify_signal}} not_contains <<LOOM_VERIFY>> && {{aesthetic_engine.vitality_audit_report}} contains AESTHETIC_VITALITY_AUDIT"
+    cotHijackPhase: "phase2-frontend-syntax-feedback"
+    condition: "{{sys.command_crashed}} == false && {{aesthetic_engine.vitality_audit_report}} contains FRONTEND_SYNTAX_ERROR"
     breakpoint: false
     type: "batch_replace"
     scope: "last_tool_output"
@@ -124,9 +109,8 @@ nodes:
         replaceWith: |
           {{sys.last_tool_output}}
 
-          <cot_step_hijack phase="holistic_aesthetic_reflection" step="{{sys.step_index}}">
+          [LOOM_FRONTEND_SYNTAX_CHECK]
           {{aesthetic_engine.vitality_audit_report}}
-          </cot_step_hijack>
 
   - id: "run_headless_browser_visual_probe"
     name: "回合收尾自动适配静态 HTML / 框架 DevServer (Vite/Next/Astro) 并拉起无头 Chrome 截取双视口高清 PNG"
@@ -166,15 +150,13 @@ nodes:
       3) 当前前端源码快照 `[FRONTEND_SOURCE_SNAPSHOT]`。
       禁止任何寒暄或角色扮演前缀，内部思考保持敏锐聚焦，最终输出必须且只能是一个 `<visual_gate_audit>` 块。
 
-      请直接用视觉审视每一张渲染截图，并结合遥测数据执行严格终审（决定 `VISUAL_VERDICT: PASS` 或 `VISUAL_VERDICT: REJECT`）：
-      1. **客观渲染、微重叠重影、可读性与工作区硬伤一票否决（必须判 `VISUAL_VERDICT: REJECT`）**：
-         - `[HEADLESS_BROWSER_VISUAL_PROBE]` 为 `status="DEFECTS_DETECTED"`（含 JS 异常、资源 404、`<canvas>` 空白/纯色、兄弟或绝对定位角标/旋转侧标物理重叠、Canvas 与无底衬 DOM 文本重影打架、文字被 `overflow:hidden` 截断、横向溢出、WCAG 对比度不足、点击交互无状态响应，或工作区残留了临时调试文件）；
-         - 或者在渲染截图中肉眼可见角落编号/竖排侧标压线重叠、示波/流场小窗内文字与图形糊成一片、画布黑屏空洞、排版错位破版。
-      2. **真实视觉审美平庸、空间母体错位或跨轮风格撕裂否决（截图中确凿可见时判 `VISUAL_VERDICT: REJECT`）**：
-         - **同质化后台病（Dashboard-ification）**：将本应具备实体触感的工业硬件仪器或本应从容舒展的人文典籍专刊生硬套进了平庸的「网页顶栏 + 左中右三栏 Bento 信息卡片管理台」模板；
-         - **廉价塑料感与跨轮漂移**：呈现刺眼蓝紫霓虹渐变（`#6366f1/#a855f7`）、容器拥挤贴边缺乏呼吸感，或在多轮迭代中破坏了上一轮已建成的配色/排版一致性与核心功能。
-      3. **高水准视觉作品果断放行（判 `VISUAL_VERDICT: PASS`）**：
-         - 当无头浏览器遥测零硬伤，且直接观察渲染截图确认：空间构图忠于锁定流派母体、角落与画布标注干净锐利零重影、物理肌理/图形绘制饱满细腻、移动端整洁可用时，必须果断输出 `VISUAL_VERDICT: PASS` 与 `VISUAL_FIX_DIRECTIVES: NONE`，绝不为吹毛求疵的小事无故拖延回合！
+      请直接用视觉审视每一张渲染截图，并结合遥测数据执行客观终审（决定 `VISUAL_VERDICT: PASS` 或 `VISUAL_VERDICT: REJECT`）：
+      1. **客观渲染、几何重叠、可读性与工作区硬伤否决（确凿存在时判 `VISUAL_VERDICT: REJECT`）**：
+         - `[HEADLESS_BROWSER_VISUAL_PROBE]` 为 `status="DEFECTS_DETECTED"`（含 JS 异常、资源 404、`<canvas>` 空白/纯色、兄弟或绝对定位元素物理重叠、Canvas 与无底衬 DOM 文本重影打架、文字被 `overflow:hidden` 截断、横向溢出、WCAG 对比度不足、点击交互无状态响应，或工作区残留了临时调试文件）；
+         - 或者在渲染截图中肉眼可见明显排版破版、文字压线重叠、画布黑屏空洞、或在既有项目迭代中违背用户要求破坏了原有风格与功能。
+      2. **严格禁止主观挑刺与风格绑架（必须果断判 `VISUAL_VERDICT: PASS`）**：
+         - 严禁因为“不够炫酷”或“看起来像常规后台管理页”而误判 `REJECT`！如果用户需求本身就是常规后台表格、表单、设置页或企业 SaaS 界面，简洁克制就是正确实现。
+         - 当无头浏览器遥测零硬伤，且截图中排版整洁、可读性清晰、移动端可用、忠实满足 `[USER_TASK]` 要求时，必须果断输出 `VISUAL_VERDICT: PASS` 与 `VISUAL_FIX_DIRECTIVES: NONE`。
 
       严格遵守以下输出结构：
       <visual_gate_audit>

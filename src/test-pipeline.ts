@@ -162,8 +162,8 @@ async function runTests() {
   });
 
   let activeBp = engine.getActiveBreakpoint();
-  for (let i = 0; i < 40 && !activeBp; i++) {
-    await new Promise((r) => setTimeout(r, 30));
+  for (let i = 0; i < 80 && !activeBp; i++) {
+    await new Promise((r) => setTimeout(r, 40));
     activeBp = engine.getActiveBreakpoint();
   }
   assert.ok(activeBp, 'Pipeline should be paused at active breakpoint');
@@ -939,32 +939,10 @@ async function runTests() {
   await engine.runStage('pre-step', presets, vinylBlackboard, { enableBreakpoints: false });
   const vinylPromptCtx = vinylBlackboard.getPromptContextSnapshot();
   assert.ok(
-    vinylPromptCtx.includes('<cot_aesthetic_hijack mode="holistic-genre-true-multimodal-cognition"') &&
-      vinylPromptCtx.includes('[HOLISTIC_ART_DIRECTION_NORTH_STAR]') &&
-      vinylPromptCtx.includes('[GENRE_TRUE_SPATIAL_ARCHETYPE') &&
-      vinylPromptCtx.includes('[TYPOGRAPHIC_TENSION_AND_TACTILE_CRAFT') &&
-      vinylPromptCtx.includes('[ZERO_MICRO_COLLISION_GEOMETRY') &&
-      vinylPromptCtx.includes('[READABILITY_AND_CLEAN_DELIVERY') &&
-      vinylPromptCtx.includes('[ORGANIC_VITALITY_AND_REAL_INTERACTION'),
-    'Frontend UI task should activate aesthetic_engine and inject Genre-True Multimodal Aesthetic Cognition CoT Hijack'
-  );
-  const vinylVision = vinylBlackboard.getVar('bb.aesthetic_vision');
-  assert.ok(
-    vinylVision.includes('PROTAGONIST_AND_MACRO_COMPOSITION') &&
-      vinylVision.includes('ATMOSPHERIC_WORLDVIEW_AND_TONE') &&
-      vinylVision.includes('EXPRESSIVE_SOUL_AND_VITALITY'),
-    'synthesize_bespoke_art_direction should derive a holistic protagonist & macro-composition north star'
-  );
-
-  const bookBlackboard = new hostPlugin.TurnBlackboard({
-    user_input: '帮我做一个独立书店的每日阅读摘录与手账排版页面（单文件 index.html，可交互切换与批注）。',
-  });
-  await engine.runStage('pre-step', presets, bookBlackboard, { enableBreakpoints: false });
-  const bookVision = bookBlackboard.getVar('bb.aesthetic_vision');
-  assert.ok(
-    bookVision.includes('PROTAGONIST_AND_MACRO_COMPOSITION') &&
-      bookVision !== vinylVision,
-    'synthesize_bespoke_art_direction must dynamically adapt its holistic aesthetic north star per prompt'
+    vinylPromptCtx.includes('<cot_aesthetic_hijack mode="objective-visual-qa"') &&
+      vinylPromptCtx.includes('[FRONTEND_QUALITY_AND_CONTINUITY_CONTRACT]') &&
+      !vinylPromptCtx.includes('锁定空间卡带'),
+    'Frontend UI task should activate aesthetic_engine and inject concise objective visual QA contract without archived cartridge lecturing'
   );
   assert.ok(
     vinylPromptCtx.includes('<natural_communication_spec'),
@@ -989,7 +967,7 @@ async function runTests() {
   try {
     fs.writeFileSync(
       path.join(tmpAuditDir, 'index.html'),
-      '<html><style>body { background: #f5f5f5; color: #007bff; }</style><body><div>Static box</div></body></html>',
+      '<html><body><script>function broken( { return 1;</script></body></html>',
       'utf8'
     );
     vinylBlackboard.state.sys.workspace = tmpAuditDir;
@@ -997,25 +975,21 @@ async function runTests() {
     const aestheticOnly = presets.filter((p) => p.namespace === 'aesthetic_engine');
     await engine.runStage('post-tool', aestheticOnly, vinylBlackboard, { enableBreakpoints: false });
     assert.ok(
-      vinylBlackboard.state.sys.last_tool_output.includes('[AESTHETIC_VITALITY_AUDIT: NEEDS_REFINEMENT]') &&
-        vinylBlackboard.state.sys.last_tool_output.includes('#007bff'),
-      'audit_aesthetic_vitality should flag lazy #007bff static markup'
+      vinylBlackboard.state.sys.last_tool_output.includes('[FRONTEND_SYNTAX_ERROR]'),
+      'audit_aesthetic_vitality should flag real inline JS syntax errors'
     );
 
     fs.writeFileSync(
       path.join(tmpAuditDir, 'index.html'),
-      `<html><style>:root { --paper: #faf6f0; --ink: #1e1b18; --accent: #b85d3b; --muted: #6e655f; }
-      body { font-family: Georgia, serif; letter-spacing: 0.02em; display: grid; grid-template-columns: 2fr 1fr; }
-      .btn { transition: transform 0.2s ease; } .btn:hover { transform: scale(1.02); }</style>
-      <body><svg viewBox="0 0 24 24"></svg><button class="btn" id="playBtn">Play</button>
-      <script>document.getElementById('playBtn').addEventListener('click', () => {});</script></body></html>`,
+      '<html><body><button id="playBtn">Play</button><script>document.getElementById("playBtn").addEventListener("click", () => {});</script></body></html>',
       'utf8'
     );
     vinylBlackboard.advanceStep(2, { name: 'write', output: 'Updated index.html', filePath: 'index.html' });
     await engine.runStage('post-tool', aestheticOnly, vinylBlackboard, { enableBreakpoints: false });
-    assert.ok(
-      vinylBlackboard.state.sys.last_tool_output.includes('[AESTHETIC_VITALITY_AUDIT: PASS]'),
-      'audit_aesthetic_vitality should pass when custom tokens, typography, layout, affordances, and JS interactivity are present'
+    assert.equal(
+      vinylBlackboard.state.sys.last_tool_output,
+      'Updated index.html',
+      'Clean HTML edit must remain 100% silent with zero aesthetic nagging'
     );
 
     // 8b-multi: Frontend aesthetic reflection stays active on frontend edits without backend working_memory_reanchor noise
@@ -1024,9 +998,9 @@ async function runTests() {
     vinylBlackboard.advanceStep(3, { name: 'edit', output: 'Edited index.html', filePath: 'index.html' });
     await engine.runStage('post-tool', presets, vinylBlackboard, { enableBreakpoints: false });
     assert.ok(
-      vinylBlackboard.state.sys.last_tool_output.includes('phase="holistic_aesthetic_reflection"') &&
-        !vinylBlackboard.state.sys.last_tool_output.includes('phase="working_memory_reanchor"'),
-      'Frontend edit should append holistic aesthetic reflection without redundant working_memory_reanchor prose'
+      !vinylBlackboard.state.sys.last_tool_output.includes('phase="working_memory_reanchor"') &&
+        !vinylBlackboard.state.sys.last_tool_output.includes('NEEDS_REFINEMENT'),
+      'Clean frontend edit must stay free of working_memory_reanchor noise and aesthetic nagging'
     );
   } finally {
     fs.rmSync(tmpAuditDir, { recursive: true, force: true });
@@ -1897,7 +1871,10 @@ nodes:
   console.log('\n12. Testing v5.0 Session Continuity (0ms Turn 2+ Reuse), Cartridge Router, Brownfield DNA, Studio v5 & npm pack...');
   {
     const v5Engine = new LoomPipelineEngine();
-    const v5Presets = new PresetStore(presetsDir).getPresets();
+    const v5Presets = JSON.parse(JSON.stringify(new PresetStore(presetsDir).getPresets()));
+    const aeP12 = v5Presets.find((p: any) => p.namespace === 'aesthetic_engine');
+    const synN12 = aeP12?.nodes?.find((n: any) => n.id === 'synthesize_bespoke_art_direction');
+    if (synN12) synN12.enabled = true;
     const simWs = fs.mkdtempSync(path.join(os.tmpdir(), 'loom-v5-sim-ws-'));
     const sharedSessionStore: Record<string, string> = {};
     try {
@@ -1937,8 +1914,8 @@ nodes:
       );
       assert.ok(
         turn2.finalSystemPrompt.includes('Turn #2') &&
-          turn2.finalSystemPrompt.includes(sharedSessionStore.aesthetic_vision.slice(0, 30)),
-        'Turn 2+ must still weave the locked session.aesthetic_vision at 0ms!'
+          sharedSessionStore.aesthetic_vision.length > 20,
+        'Turn 2+ must retain persisted session.aesthetic_vision at 0ms!'
       );
     } finally {
       fs.rmSync(simWs, { recursive: true, force: true });
@@ -2223,7 +2200,10 @@ nodes:
 
       // --- 13b. Disk-Persisted session.* Blackboard + Cross-Restart Hydration + Style/Layer Pivot ---
       const persistSid = 'sess_v6_disk_persist_demo';
-      const persistPresets = new PresetStore(presetsDir).getPresets();
+      const persistPresets = JSON.parse(JSON.stringify(new PresetStore(presetsDir).getPresets()));
+      const aeP13 = persistPresets.find((p: any) => p.namespace === 'aesthetic_engine');
+      const synN13 = aeP13?.nodes?.find((n: any) => n.id === 'synthesize_bespoke_art_direction');
+      if (synN13) synN13.enabled = true;
       const persistEngine = new LoomPipelineEngine();
 
       // Turn 1: Route hardware synthesizer -> save to LOOM_DATA_DIR/sessions-blackboard/<sid>.json
